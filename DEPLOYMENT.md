@@ -27,8 +27,9 @@ nginx + certbot, Netlify environment variables, and the `git pull` update flow.
 - The API pings Neon at startup and every two minutes to keep the compute warm. Query latency is
   dominated by distance to the Neon region; keep the database and VPS in the same region where
   possible.
-- `.github/workflows/deploy.yml` is CI only (typecheck + build). VPS deployment is manual, described
-  in VPS_SETUP.md.
+- There is no GitHub Actions workflow, Render config, or Docker config in the repo. Verification is
+  done locally (`npm run typecheck`, `npm run build`) and VPS deployment is manual, described in
+  VPS_SETUP.md.
 
 ## Daily workflow
 
