@@ -56,12 +56,8 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       <a href="#main-content" className="skip-link">Skip to content</a>
 
       <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-border bg-card md:flex">
-        <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-4">
-          <span className="brand-mark"><img src="/favicon.svg" alt="" className="h-5 w-5" /></span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-[13px] font-bold tracking-[-0.02em]">Klyron</span>
-            <span className="text-[11px] text-muted-foreground">Customer portal</span>
-          </span>
+        <div className="flex h-16 shrink-0 items-center border-b border-border px-4">
+          <img src="/klyron-logo-header.svg" alt="Klyron ERP" className="h-auto w-[176px]" />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">{nav}</div>
         <div className="shrink-0 border-t border-border p-3">
