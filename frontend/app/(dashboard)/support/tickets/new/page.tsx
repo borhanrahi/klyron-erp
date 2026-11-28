@@ -1,172 +1,143 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
+import { apiGet, apiPost } from "@/lib/api";
 import {
-  Ticket,
-  Save,
-  ArrowLeft,
-  AlertTriangle,
-  Users,
-  FolderKanban,
-  Paperclip,
-  Flag,
-  Building2,
+  Ticket, Save, ArrowLeft, Flag, User, Building2, AlertTriangle,
 } from "lucide-react";
 
-const teamMembers = [
-  "Sarah Chen",
-  "Mike Johnson",
-  "Emily Davis",
-  "David Park",
-  "Alex Kim",
-  "Omar Hassan",
-];
+interface UserOption { id: number; full_name: string; email: string }
 
-const categories = [
-  "Bug Report",
-  "Feature Request",
-  "How To",
-  "Account Issue",
-  "Billing",
-  "Integration",
-  "Performance",
-  "Other",
-];
+const categories = ["Bug Report", "Feature Request", "How To", "Account Issue", "Billing", "Integration", "Performance", "Other"];
 
 export default function NewTicketPage() {
+  const router = useRouter();
+  const [users, setUsers] = useState<UserOption[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    subject: "",
+    category: "",
+    priority: "medium",
+    status: "open",
+    assignee_id: "",
+    requester_id: "",
+    description: "",
+  });
+
+  const ticketNumber = `TKT-${new Date().getFullYear()}-${Math.floor(Date.now() % 100000)}`;
+
+  useEffect(() => {
+    apiGet<{ items: UserOption[] }>("/admin/users?per_page=100")
+      .then((res) => setUsers(res.items || []))
+      .catch(() => {});
+  }, []);
+
+  function update(key: keyof typeof form, value: string) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.subject.trim()) {
+      setError("Subject is required.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      const created = await apiPost<{ data: { id: number } }>("/support/tickets", {
+        ticket_number: ticketNumber,
+        subject: form.subject.trim(),
+        category: form.category || null,
+        priority: form.priority,
+        status: form.status,
+        assignee_id: form.assignee_id ? Number(form.assignee_id) : null,
+        requester_id: form.requester_id ? Number(form.requester_id) : null,
+      });
+      if (form.description.trim()) {
+        await apiPost(`/support/tickets/${created.data.id}/comments`, {
+          ticket_id: created.data.id,
+          message: form.description.trim(),
+          is_internal: false,
+        });
+      }
+      router.push(`/support/tickets/${created.data.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to create ticket");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Create Support Ticket"
-        description="Log a new support request for a customer."
-        breadcrumbs={[
-          { label: "Support", href: "/support" },
-          { label: "Tickets", href: "/support/tickets" },
-          { label: "New Ticket" },
-        ]}
-        icon={<Ticket className="h-6 w-6 text-primary" />}
+        description={`Ticket number ${ticketNumber}`}
+        breadcrumbs={[{ label: "Support", href: "/support" }, { label: "Tickets", href: "/support/tickets" }, { label: "New Ticket" }]}
+        icon={<Ticket className="h-6 w-6" />}
         actions={
-          <a
-            href="/support/tickets"
-            className="border border-border bg-muted text-foreground px-4 py-2 rounded-lg font-medium transition-all hover:bg-muted/80 flex items-center gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Tickets
-          </a>
+          <button type="button" onClick={() => router.push("/support/tickets")} className="btn btn-secondary">
+            <ArrowLeft className="h-4 w-4" /> Back to tickets
+          </button>
         }
       />
 
-      {/* Ticket Information */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="text-lg font-semibold mb-6">Ticket Details</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Subject *
-            </label>
-            <input
-              type="text"
-              placeholder="Brief description of the issue"
-              className="w-full px-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-            />
+      <form onSubmit={submit} className="panel max-w-3xl p-6">
+        {error && <p role="alert" className="mb-5 rounded-md border border-danger/25 bg-danger-light px-3 py-2.5 text-xs text-danger">{error}</p>}
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="subject" className="mb-1.5 block text-xs font-medium">Subject</label>
+            <input id="subject" className="field" value={form.subject} onChange={(e) => update("subject", e.target.value)} placeholder="Brief description of the issue" required />
           </div>
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Customer / Company *
-            </label>
-            <div className="relative">
-              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Customer or company name"
-                className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Category *
-            </label>
-            <select className="w-full px-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-              <option value="">Select category</option>
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
+            <label htmlFor="category" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><Building2 className="h-3.5 w-3.5" /> Category</label>
+            <select id="category" className="field" value={form.category} onChange={(e) => update("category", e.target.value)}>
+              <option value="">None</option>
+              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Priority *
-            </label>
-            <div className="relative">
-              <Flag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <select className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="critical">Critical</option>
-              </select>
-            </div>
+            <label htmlFor="priority" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><Flag className="h-3.5 w-3.5" /> Priority</label>
+            <select id="priority" className="field" value={form.priority} onChange={(e) => update("priority", e.target.value)}>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Assign To
-            </label>
-            <div className="relative">
-              <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <select className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-                <option value="">Unassigned</option>
-                {teamMembers.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <label htmlFor="assignee" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><User className="h-3.5 w-3.5" /> Assign to</label>
+            <select id="assignee" className="field" value={form.assignee_id} onChange={(e) => update("assignee_id", e.target.value)}>
+              <option value="">Unassigned</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name || u.email}</option>)}
+            </select>
           </div>
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Description *
-            </label>
-            <textarea
-              rows={5}
-              placeholder="Detailed description of the issue, including any error messages, steps to reproduce, etc."
-              className="w-full px-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none resize-none"
-            />
+          <div>
+            <label htmlFor="requester" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><User className="h-3.5 w-3.5" /> Requester</label>
+            <select id="requester" className="field" value={form.requester_id} onChange={(e) => update("requester_id", e.target.value)}>
+              <option value="">None</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name || u.email}</option>)}
+            </select>
           </div>
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Attachments
-            </label>
-            <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary/50 transition-colors cursor-pointer">
-              <Paperclip className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-              <p className="text-sm text-muted-foreground">
-                Click to upload or drag and drop
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                PNG, JPG, PDF up to 10MB
-              </p>
-            </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="description" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><AlertTriangle className="h-3.5 w-3.5" /> Description</label>
+            <textarea id="description" rows={5} className="field" value={form.description} onChange={(e) => update("description", e.target.value)} placeholder="Detailed description of the issue…" />
+            <p className="mt-1 text-xs text-muted-foreground">Saved as the first message on the ticket.</p>
           </div>
         </div>
-      </div>
 
-      {/* Submit */}
-      <div className="flex items-center justify-end gap-3">
-        <a
-          href="/support/tickets"
-          className="border border-border bg-muted text-foreground px-6 py-2.5 rounded-lg font-medium transition-all hover:bg-muted/80"
-        >
-          Cancel
-        </a>
-        <button className="bg-primary text-white px-6 py-2.5 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 flex items-center gap-2">
-          <Save className="h-4 w-4" />
-          Create Ticket
-        </button>
-      </div>
+        <div className="mt-6 flex justify-end gap-3 border-t border-border pt-5">
+          <button type="button" onClick={() => router.push("/support/tickets")} className="btn btn-secondary">Cancel</button>
+          <button type="submit" disabled={submitting} className="btn btn-primary">
+            <Save className="h-4 w-4" /> {submitting ? "Creating…" : "Create Ticket"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

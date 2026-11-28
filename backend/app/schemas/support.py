@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class TicketBase(BaseModel):
@@ -61,6 +61,12 @@ class TicketCommentUpdate(BaseModel):
 class TicketCommentResponse(TicketCommentBase):
     id: int
     created_at: datetime
+
+    @field_validator("is_internal", mode="before")
+    @classmethod
+    def _coerce_is_internal(cls, value):
+        # Older seeded comments can hold NULL; treat those as public replies.
+        return bool(value) if value is not None else False
 
     class Config:
         from_attributes = True
