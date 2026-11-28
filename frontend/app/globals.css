@@ -1,4 +1,4 @@
-/* Klyron ERP · visual system v2 — "Midnight / Cobalt / Ember"
+﻿/* Klyron ERP · visual system v2 — "Graphite / Bone / Copper"
    Operate mode: dense, calm, precise. One signal colour, hairline rules, tabular figures.
    Tokens own every colour and font. No violet, no glass decoration, no transition: all. */
 
@@ -15,47 +15,47 @@
   --breakpoint-xl: 82.5rem;
   --breakpoint-2xl: 100rem;
 
-  /* Surfaces & ink — light */
-  --color-background: #f4f6f9;
-  --color-card: #ffffff;
-  --color-surface: #ffffff;
-  --color-foreground: #0c1524;
-  --color-muted-foreground: #5a6779;
-  --color-muted: #eef1f6;
-  --color-border: #e2e7ef;
-  --color-popover: #ffffff;
-  --color-popover-foreground: #0c1524;
-  --color-input: #dce3ec;
-  --color-ring: #2f6bff;
+  /* Surfaces & ink — light: warm bone paper, graphite ink */
+  --color-background: #f5f3ef;
+  --color-card: #fdfcfa;
+  --color-surface: #f7f5f1;
+  --color-foreground: #17191c;
+  --color-muted-foreground: #6b6862;
+  --color-muted: #edeae4;
+  --color-border: #e2ded6;
+  --color-popover: #fdfcfa;
+  --color-popover-foreground: #17191c;
+  --color-input: #d8d3c9;
+  --color-ring: #b8532a;
 
-  /* Signal */
-  --color-primary: #1b54e6;
-  --color-primary-hover: #1643bd;
+  /* Signal: copper, not the default SaaS blue */
+  --color-primary: #b8532a;
+  --color-primary-hover: #9c4321;
   --color-primary-foreground: #ffffff;
-  --color-accent: #e0562a;
-  --color-accent-hover: #bf451f;
+  --color-accent: #a67c2e;
+  --color-accent-hover: #8a6624;
   --color-accent-foreground: #ffffff;
 
-  /* Status */
-  --color-success: #0e9f6e;
-  --color-success-light: #e6f6f0;
-  --color-warning: #d97706;
-  --color-warning-light: #fdf3e2;
-  --color-danger: #e5484d;
-  --color-danger-light: #fdecec;
-  --color-info: #0284c7;
-  --color-info-light: #e5f4fb;
-  --color-destructive: #e5484d;
+  /* Status: desaturated to sit with the warm neutrals */
+  --color-success: #2f7d63;
+  --color-success-light: #e4f1ec;
+  --color-warning: #a67c2e;
+  --color-warning-light: #f7efdc;
+  --color-danger: #b23a3a;
+  --color-danger-light: #f8e8e7;
+  --color-info: #5a6b78;
+  --color-info-light: #e9eef1;
+  --color-destructive: #b23a3a;
   --color-destructive-foreground: #ffffff;
 
   /* Fixed brand surfaces (used by the sign-in panel in either theme) */
-  --color-ink-canvas: #0b1322;
-  --color-ink-surface: #111c2e;
-  --color-cobalt: #1f5eff;
-  --color-cobalt-soft: #6d95ff;
-  --color-on-ink: #ecf1f8;
-  --color-on-ink-muted: #a7b4c8;
-  --color-on-ink-rule: #26354d;
+  --color-ink-canvas: #141312;
+  --color-ink-surface: #1a1918;
+  --color-signal: #b8532a;
+  --color-signal-soft: #e39a70;
+  --color-on-ink: #f2efe9;
+  --color-on-ink-muted: #a5a19a;
+  --color-on-ink-rule: #302e2b;
 
   /* Type */
   --font-sans: var(--font-plex), "IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
@@ -81,35 +81,35 @@
 }
 
 .dark {
-  --color-background: #0b1322;
-  --color-card: #111c2e;
-  --color-surface: #18243a;
-  --color-foreground: #ecf1f8;
-  --color-muted-foreground: #9aa8bd;
-  --color-muted: #1a2740;
-  --color-border: #24334a;
-  --color-popover: #111c2e;
-  --color-popover-foreground: #ecf1f8;
-  --color-input: #2b3b55;
-  --color-ring: #8cb0ff;
+  --color-background: #111110;
+  --color-card: #1a1918;
+  --color-surface: #232120;
+  --color-foreground: #f2efe9;
+  --color-muted-foreground: #a5a19a;
+  --color-muted: #242220;
+  --color-border: #302e2b;
+  --color-popover: #1a1918;
+  --color-popover-foreground: #f2efe9;
+  --color-input: #383530;
+  --color-ring: #e39a70;
 
-  --color-primary: #5b8cff;
-  --color-primary-hover: #7ca3ff;
-  --color-primary-foreground: #081225;
-  --color-accent: #ff8a5b;
-  --color-accent-hover: #ffa180;
-  --color-accent-foreground: #1a0e08;
+  --color-primary: #e39a70;
+  --color-primary-hover: #f0b38e;
+  --color-primary-foreground: #141312;
+  --color-accent: #e3b862;
+  --color-accent-hover: #efc87d;
+  --color-accent-foreground: #141312;
 
-  --color-success: #4ad6a6;
-  --color-success-light: #12382f;
-  --color-warning: #f5b74e;
-  --color-warning-light: #3a2b12;
-  --color-danger: #ff7b7f;
-  --color-danger-light: #3d1d21;
-  --color-info: #55b9ee;
-  --color-info-light: #123142;
-  --color-destructive: #ff7b7f;
-  --color-destructive-foreground: #1a0e08;
+  --color-success: #79c6a8;
+  --color-success-light: #17332b;
+  --color-warning: #e3b862;
+  --color-warning-light: #3a2e15;
+  --color-danger: #f08a8a;
+  --color-danger-light: #3a1d1d;
+  --color-info: #9ab2c4;
+  --color-info-light: #1d2a33;
+  --color-destructive: #f08a8a;
+  --color-destructive-foreground: #141312;
 }
 
 * {

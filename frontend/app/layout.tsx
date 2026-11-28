@@ -36,8 +36,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${plex.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#0b1322" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)" />
         <link rel="preconnect" href={API_BASE} />
         <script
           dangerouslySetInnerHTML={{

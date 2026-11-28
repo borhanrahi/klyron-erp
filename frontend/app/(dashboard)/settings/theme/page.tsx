@@ -6,18 +6,18 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Palette, Sun, Moon, Check } from "lucide-react";
 
 const accents = [
-  { name: "Cobalt", value: "#1b54e6" },
-  { name: "Teal", value: "#0f766e" },
-  { name: "Ruby", value: "#c9365b" },
-  { name: "Amber", value: "#b45309" },
-  { name: "Slate", value: "#334155" },
+  { name: "Copper", value: "#b8532a" },
+  { name: "Brass", value: "#a67c2e" },
+  { name: "Sage", value: "#2f7d63" },
+  { name: "Oxblood", value: "#8f3b4a" },
+  { name: "Graphite", value: "#46433e" },
 ];
 
 const ACCENT_KEY = "klyron-accent";
 
 export default function ThemePage() {
   const { theme, setTheme } = useTheme();
-  const [accent, setAccent] = useState("#1b54e6");
+  const [accent, setAccent] = useState("#b8532a");
 
   useEffect(() => {
     try {

@@ -97,7 +97,6 @@ export default function DashboardPage() {
     <PageHeader
       title="Overview"
       description="A live view of revenue, orders and operations across the business."
-      icon={<DollarSign className="h-6 w-6" />}
       actions={
         <button type="button" onClick={exportCsv} className="btn btn-secondary" disabled={!data}>
           <Download className="h-4 w-4" />
@@ -169,7 +168,7 @@ export default function DashboardPage() {
         <section className="panel p-6 xl:col-span-2">
           <div className="mb-5 flex items-baseline justify-between gap-4">
             <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Financial position</h2>
-            <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">All time</span>
+            <span className="text-xs text-muted-foreground">All time</span>
           </div>
           <div className="divide-y divide-border">
             <FinancialBar label="Revenue" value={data.revenue.total} max={maxFinancial} tone="bg-primary" />

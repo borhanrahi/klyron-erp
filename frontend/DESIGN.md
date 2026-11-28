@@ -1,12 +1,12 @@
-# Klyron ERP — Visual System v2
+﻿# Klyron ERP — Visual System v2
 
 Operate-mode design system for the ERP workspace. The interface is dense, calm and precise:
 hairline rules, tight radii, tabular figures and a single signal colour. Colour and type always
 come from tokens in `app/globals.css`; screens inherit the system through the shared components
 and semantic Tailwind classes.
 
-Direction: **Midnight / Cobalt / Ember**. Cool porcelain canvas, deep midnight ink, cobalt for
-actions and active states, ember for warnings and secondary signals. No violet, no glass
+Direction: **Graphite / Bone / Copper**. Warm bone canvas, graphite ink, copper for
+actions and active states, brass for secondary signals. No default SaaS blue or violet, no glass
 decoration, no gradient text, no `transition: all`.
 
 ## Tokens
@@ -15,19 +15,19 @@ Defined once in `@theme` in `app/globals.css`; `.dark` overrides the same names.
 
 | Role | Light | Dark | Usage |
 |---|---|---|---|
-| `background` | `#f4f6f9` | `#0b1322` | App canvas |
-| `card` / `surface` | `#ffffff` | `#111c2e` / `#18243a` | Panels and popovers |
-| `foreground` | `#0c1524` | `#ecf1f8` | Primary text |
-| `muted-foreground` | `#5a6779` | `#9aa8bd` | Secondary text, labels |
-| `muted` / `border` | `#eef1f6` / `#e2e7ef` | `#1a2740` / `#24334a` | Wells and hairlines |
-| `primary` | `#1f5eff` | `#5b8cff` | Actions, links, active nav |
-| `accent` | `#e0562a` | `#ff8a5b` | Warning-adjacent signal |
-| `success` / `warning` / `danger` / `info` | `#0e9f6e` / `#d97706` / `#e5484d` / `#0284c7` | lighter variants | Status only |
+| `background` | `#f5f3ef` | `#111110` | App canvas |
+| `card` / `surface` | `#fdfcfa` | `#1a1918` / `#232120` | Panels and popovers |
+| `foreground` | `#17191c` | `#f2efe9` | Primary text |
+| `muted-foreground` | `#6b6862` | `#a5a19a` | Secondary text, labels |
+| `muted` / `border` | `#edeae4` / `#e2ded6` | `#242220` / `#302e2b` | Wells and hairlines |
+| `primary` | `#b8532a` | `#e39a70` | Actions, links, active nav |
+| `accent` | `#a67c2e` | `#e3b862` | Secondary signal |
+| `success` / `warning` / `danger` / `info` | `#2f7d63` / `#a67c2e` / `#b23a3a` / `#5a6b78` | lighter variants | Status only |
 
 Radii run `xs 4px → 2xl 14px`, concentric. Shadows are one family with offset and soft blur;
 a card gets a border **or** a shadow, never a glass blur.
 
-Type: Inter via `next/font/google`, 14px body, tracking `-0.02em` to `-0.04em` on headings.
+Type: IBM Plex Sans and IBM Plex Mono via `next/font/google`, 14px body, tracking `-0.02em` to `-0.04em` on headings.
 Use `.num` for anything that compares (tables, KPIs, IDs) to enable tabular figures.
 
 ## Breakpoints
