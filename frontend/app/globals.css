@@ -172,6 +172,27 @@ button:disabled {
   border-radius: var(--radius-xs);
 }
 
+/* Selects: rounder shells and an option list that follows the theme. */
+select {
+  border-radius: var(--radius-lg);
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+}
+
+select option {
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+}
+
+select option:checked {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+select.field {
+  border-radius: var(--radius-lg);
+}
+
 /* The project uses transition-all widely. Keep it, but never let it animate layout. */
 .transition-all {
   transition-property: color, background-color, border-color, box-shadow, fill, stroke, opacity, transform;
