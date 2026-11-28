@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
+import { Select, selectOptions } from "@/components/ui/select";
 import {
   Ticket, Search, Plus, Eye, ChevronLeft, ChevronRight, Clock,
 } from "lucide-react";
@@ -134,22 +135,20 @@ export default function SupportTicketsPage() {
             />
           </div>
           <div className="flex gap-2">
-            <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="field sm:w-40">
-              <option value="">All statuses</option>
-              <option value="open">Open</option>
-              <option value="new">New</option>
-              <option value="pending">Pending</option>
-              <option value="in_progress">In Progress</option>
-              <option value="resolved">Resolved</option>
-              <option value="closed">Closed</option>
-            </select>
-            <select value={priority} onChange={(e) => { setPriority(e.target.value); setPage(1); }} className="field sm:w-40">
-              <option value="">All priorities</option>
-              <option value="critical">Critical</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
+            <Select
+              ariaLabel="Filter by status"
+              value={status || "all"}
+              onValueChange={(value) => { setStatus(value === "all" ? "" : value); setPage(1); }}
+              options={[{ value: "all", label: "All statuses" }, ...selectOptions(["open", "new", "pending", "in_progress", "resolved", "closed"])]}
+              className="sm:w-40"
+            />
+            <Select
+              ariaLabel="Filter by priority"
+              value={priority || "all"}
+              onValueChange={(value) => { setPriority(value === "all" ? "" : value); setPage(1); }}
+              options={[{ value: "all", label: "All priorities" }, ...selectOptions(["critical", "high", "medium", "low"])]}
+              className="sm:w-40"
+            />
           </div>
         </div>
 

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost, apiPut } from "@/lib/api";
+import { Select, selectOptions } from "@/components/ui/select";
 import {
   Ticket, ArrowLeft, Edit, Calendar, User, MessageSquare, Send, AlertTriangle,
   Link2, Check,
@@ -58,12 +59,11 @@ export default function TicketDetailPage() {
 
   const load = useCallback(async () => {
     try {
-      const [t, c] = await Promise.all([
-        apiGet<{ data: TicketItem }>(`/support/tickets/${id}`),
-        apiGet<{ items: Comment[] }>(`/support/tickets/${id}/comments?per_page=100&_=${Date.now()}`),
-      ]);
-      setTicket(t.data);
-      setComments(c.items || []);
+      const res = await apiGet<{ data: { ticket: TicketItem; comments: Comment[] } }>(
+        `/support/tickets/${id}/full?_=${Date.now()}`,
+      );
+      setTicket(res.data.ticket);
+      setComments(res.data.comments || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load ticket");
     } finally {
@@ -214,15 +214,23 @@ export default function TicketDetailPage() {
           <div className="panel space-y-4 p-5">
             <div>
               <label htmlFor="status" className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground"><MessageSquare className="h-3.5 w-3.5" /> Status</label>
-              <select id="status" className="field" value={ticket.status} onChange={(e) => update("status", e.target.value)}>
-                {statusOptions.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
-              </select>
+              <Select
+                id="status"
+                ariaLabel="Status"
+                value={ticket.status}
+                onValueChange={(value) => update("status", value)}
+                options={selectOptions(statusOptions)}
+              />
             </div>
             <div>
               <label htmlFor="priority" className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground"><AlertTriangle className="h-3.5 w-3.5" /> Priority</label>
-              <select id="priority" className="field" value={ticket.priority} onChange={(e) => update("priority", e.target.value)}>
-                {priorityOptions.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
+              <Select
+                id="priority"
+                ariaLabel="Priority"
+                value={ticket.priority}
+                onValueChange={(value) => update("priority", value)}
+                options={selectOptions(priorityOptions)}
+              />
             </div>
             <div className="border-t border-border pt-4">
               <p className="mb-2 text-xs text-muted-foreground">Current state</p>

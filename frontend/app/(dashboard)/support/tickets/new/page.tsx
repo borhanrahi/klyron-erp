@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { apiGet, apiPost } from "@/lib/api";
+import { Select } from "@/components/ui/select";
 import {
   Ticket, Save, ArrowLeft, Flag, User, Building2, AlertTriangle,
 } from "lucide-react";
@@ -96,33 +97,43 @@ export default function NewTicketPage() {
           </div>
           <div>
             <label htmlFor="category" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><Building2 className="h-3.5 w-3.5" /> Category</label>
-            <select id="category" className="field" value={form.category} onChange={(e) => update("category", e.target.value)}>
-              <option value="">None</option>
-              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <Select
+              id="category"
+              ariaLabel="Category"
+              value={form.category || "none"}
+              onValueChange={(value) => update("category", value === "none" ? "" : value)}
+              options={[{ value: "none", label: "None" }, ...categories.map((c) => ({ value: c, label: c }))]}
+            />
           </div>
           <div>
             <label htmlFor="priority" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><Flag className="h-3.5 w-3.5" /> Priority</label>
-            <select id="priority" className="field" value={form.priority} onChange={(e) => update("priority", e.target.value)}>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
+            <Select
+              id="priority"
+              ariaLabel="Priority"
+              value={form.priority}
+              onValueChange={(value) => update("priority", value)}
+              options={["low", "medium", "high", "critical"].map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) }))}
+            />
           </div>
           <div>
             <label htmlFor="assignee" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><User className="h-3.5 w-3.5" /> Assign to</label>
-            <select id="assignee" className="field" value={form.assignee_id} onChange={(e) => update("assignee_id", e.target.value)}>
-              <option value="">Unassigned</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name || u.email}</option>)}
-            </select>
+            <Select
+              id="assignee"
+              ariaLabel="Assign to"
+              value={form.assignee_id || "none"}
+              onValueChange={(value) => update("assignee_id", value === "none" ? "" : value)}
+              options={[{ value: "none", label: "Unassigned" }, ...users.map((u) => ({ value: String(u.id), label: u.full_name || u.email }))]}
+            />
           </div>
           <div>
             <label htmlFor="requester" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><User className="h-3.5 w-3.5" /> Requester</label>
-            <select id="requester" className="field" value={form.requester_id} onChange={(e) => update("requester_id", e.target.value)}>
-              <option value="">None</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{u.full_name || u.email}</option>)}
-            </select>
+            <Select
+              id="requester"
+              ariaLabel="Requester"
+              value={form.requester_id || "none"}
+              onValueChange={(value) => update("requester_id", value === "none" ? "" : value)}
+              options={[{ value: "none", label: "None" }, ...users.map((u) => ({ value: String(u.id), label: u.full_name || u.email }))]}
+            />
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="description" className="mb-1.5 flex items-center gap-1.5 text-xs font-medium"><AlertTriangle className="h-3.5 w-3.5" /> Description</label>
