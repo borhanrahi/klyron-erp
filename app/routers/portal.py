@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func as sa_func
+from sqlalchemy import select, func as sa_func, or_
 from datetime import datetime
 from typing import Optional
 
@@ -9,13 +9,72 @@ from app.routers.auth import get_current_user
 from app.dependencies.auth import require_company
 from app.models.auth import User
 from app.models.portal import PortalUser, PortalSession
+from app.models.finance import Invoice
+from app.models.sales import Quotation, SalesOrder, CustomerContract
+from app.models.subscription import Payment
+from app.models.support import Ticket
 from app.schemas.portal import (
     PortalUserCreate, PortalUserUpdate, PortalUserResponse,
     PortalSessionCreate, PortalSessionUpdate, PortalSessionResponse,
 )
+from app.schemas.finance import InvoiceResponse
+from app.schemas.sales import QuotationResponse, SalesOrderResponse, CustomerContractResponse
+from app.schemas.subscription import PaymentResponse
+from app.schemas.support import TicketResponse
 from app.schemas.common import PaginatedResponse, ResponseModel
 
 router = APIRouter(prefix="/portal", tags=["Customer Portal"])
+
+
+# ── Shared read-only customer data helpers ───────────────────────
+
+def _paged(items, total: int, page: int, per_page: int) -> PaginatedResponse:
+    return PaginatedResponse(
+        items=items,
+        total=total,
+        page=page,
+        per_page=per_page,
+        pages=(total + per_page - 1) // per_page,
+    )
+
+
+async def _portal_listing(
+    db: AsyncSession,
+    model,
+    response_schema,
+    current_user: User,
+    page: int,
+    per_page: int,
+    search: Optional[str],
+    search_columns: list,
+    order_column,
+    extra_filters: Optional[list] = None,
+) -> PaginatedResponse:
+    """List real company-owned records for the signed-in portal user.
+
+    Read-only: never mutates existing data. Records are always scoped to the
+    authenticated user's company so a customer never sees another tenant.
+    """
+    filters = [model.company_id == current_user.company_id]
+    if hasattr(model, "deleted_at"):
+        filters.append(model.deleted_at.is_(None))
+    if extra_filters:
+        filters.extend(extra_filters)
+
+    query = select(model).where(*filters)
+    count_query = select(sa_func.count()).select_from(model).where(*filters)
+
+    if search and search_columns:
+        clause = or_(*[col.ilike(f"%{search}%") for col in search_columns])
+        query = query.where(clause)
+        count_query = count_query.where(clause)
+
+    query = query.order_by(order_column.desc()).offset((page - 1) * per_page).limit(per_page)
+
+    total = (await db.execute(count_query)).scalar() or 0
+    result = await db.execute(query)
+    items = [response_schema.model_validate(row) for row in result.scalars().all()]
+    return _paged(items, total, page, per_page)
 
 
 # ── Portal Users ─────────────────────────────────────────────────
@@ -214,3 +273,92 @@ async def delete_portal_session(
     await db.delete(item)
     await db.flush()
     return ResponseModel(message="Portal session deleted")
+
+
+# ── Customer Portal Data (read-only) ─────────────────────────────
+
+@router.get("/invoices", response_model=PaginatedResponse)
+async def portal_list_invoices(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    search: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_company),
+):
+    return await _portal_listing(
+        db, Invoice, InvoiceResponse, current_user, page, per_page, search,
+        [Invoice.invoice_number], Invoice.date,
+    )
+
+
+@router.get("/orders", response_model=PaginatedResponse)
+async def portal_list_orders(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    search: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_company),
+):
+    return await _portal_listing(
+        db, SalesOrder, SalesOrderResponse, current_user, page, per_page, search,
+        [SalesOrder.order_number], SalesOrder.date,
+    )
+
+
+@router.get("/payments", response_model=PaginatedResponse)
+async def portal_list_payments(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    search: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_company),
+):
+    return await _portal_listing(
+        db, Payment, PaymentResponse, current_user, page, per_page, search,
+        [Payment.gateway, Payment.status], Payment.created_at,
+    )
+
+
+@router.get("/quotations", response_model=PaginatedResponse)
+async def portal_list_quotations(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    search: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_company),
+):
+    return await _portal_listing(
+        db, Quotation, QuotationResponse, current_user, page, per_page, search,
+        [Quotation.quote_number], Quotation.date,
+    )
+
+
+@router.get("/documents", response_model=PaginatedResponse)
+async def portal_list_documents(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    search: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_company),
+):
+    # Customer contracts are the real customer-facing documents that carry an
+    # attached file. No rows are fabricated when none exist.
+    return await _portal_listing(
+        db, CustomerContract, CustomerContractResponse, current_user, page, per_page, search,
+        [CustomerContract.title], CustomerContract.created_at,
+        extra_filters=[CustomerContract.file_url.isnot(None)],
+    )
+
+
+@router.get("/tickets", response_model=PaginatedResponse)
+async def portal_list_tickets(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    search: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_company),
+):
+    return await _portal_listing(
+        db, Ticket, TicketResponse, current_user, page, per_page, search,
+        [Ticket.ticket_number, Ticket.subject], Ticket.created_at,
+    )
