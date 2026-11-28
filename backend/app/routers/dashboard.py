@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+﻿from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func as sa_func, text
 from datetime import datetime, timedelta
@@ -29,38 +29,38 @@ async def executive_dashboard(db: AsyncSession = Depends(get_db), current_user: 
     statement = text("""
         SELECT
           (SELECT coalesce(sum(total), 0) FROM invoices
-            WHERE company_id = :cid AND status IN ('paid', 'partial')) AS total_revenue,
+            WHERE company_id = :cid AND deleted_at IS NULL AND status IN ('paid', 'partial')) AS total_revenue,
           (SELECT coalesce(sum(balance_due), 0) FROM invoices
-            WHERE company_id = :cid AND status IN ('sent', 'overdue', 'partial')) AS pending_revenue,
+            WHERE company_id = :cid AND deleted_at IS NULL AND status IN ('sent', 'overdue', 'partial')) AS pending_revenue,
           (SELECT coalesce(sum(amount), 0) FROM expenses
-            WHERE company_id = :cid) AS total_expenses,
-          (SELECT count(*) FROM customers WHERE company_id = :cid) AS total_customers,
+            WHERE company_id = :cid AND deleted_at IS NULL) AS total_expenses,
+          (SELECT count(*) FROM customers WHERE company_id = :cid AND deleted_at IS NULL) AS total_customers,
           (SELECT count(*) FROM customers
-            WHERE company_id = :cid AND created_at >= :month_start) AS new_customers_month,
-          (SELECT count(*) FROM sales_orders WHERE company_id = :cid) AS total_orders,
+            WHERE company_id = :cid AND deleted_at IS NULL AND created_at >= :month_start) AS new_customers_month,
+          (SELECT count(*) FROM sales_orders WHERE company_id = :cid AND deleted_at IS NULL) AS total_orders,
           (SELECT count(*) FROM sales_orders
-            WHERE company_id = :cid AND status IN ('draft', 'confirmed', 'processing')) AS pending_orders,
-          (SELECT count(*) FROM leads WHERE company_id = :cid) AS total_leads,
+            WHERE company_id = :cid AND deleted_at IS NULL AND status IN ('draft', 'confirmed', 'processing')) AS pending_orders,
+          (SELECT count(*) FROM leads WHERE company_id = :cid AND deleted_at IS NULL) AS total_leads,
           (SELECT count(*) FROM leads
-            WHERE company_id = :cid AND status IN ('new', 'contacted', 'qualified', 'proposal')) AS active_leads,
-          (SELECT count(*) FROM deals WHERE company_id = :cid) AS total_deals,
-          (SELECT count(*) FROM deals WHERE company_id = :cid AND status = 'won') AS won_deals,
+            WHERE company_id = :cid AND deleted_at IS NULL AND status IN ('new', 'contacted', 'qualified', 'proposal')) AS active_leads,
+          (SELECT count(*) FROM deals WHERE company_id = :cid AND deleted_at IS NULL) AS total_deals,
+          (SELECT count(*) FROM deals WHERE company_id = :cid AND deleted_at IS NULL AND status = 'won') AS won_deals,
           (SELECT coalesce(sum(total), 0) FROM pos_sales
             WHERE company_id = :cid AND created_at >= :today_start) AS pos_today,
           (SELECT count(*) FROM tickets
-            WHERE company_id = :cid AND status IN ('open', 'new', 'pending')) AS open_tickets,
+            WHERE company_id = :cid AND deleted_at IS NULL AND status IN ('open', 'new', 'pending')) AS open_tickets,
           (SELECT count(*) FROM employees
             WHERE company_id = :cid AND deleted_at IS NULL) AS total_employees,
           (SELECT coalesce(json_agg(json_build_object(
               'id', id, 'invoice_number', invoice_number, 'total', total,
               'status', status, 'created_at', created_at) ORDER BY created_at DESC), '[]'::json)
              FROM (SELECT id, invoice_number, total, status, created_at FROM invoices
-                   WHERE company_id = :cid ORDER BY created_at DESC LIMIT 5) AS recent_invoices) AS recent_invoices,
+                   WHERE company_id = :cid AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 5) AS recent_invoices) AS recent_invoices,
           (SELECT coalesce(json_agg(json_build_object(
               'id', id, 'order_number', order_number, 'total', total,
               'status', status, 'created_at', created_at) ORDER BY created_at DESC), '[]'::json)
              FROM (SELECT id, order_number, total, status, created_at FROM sales_orders
-                   WHERE company_id = :cid ORDER BY created_at DESC LIMIT 5) AS recent_orders) AS recent_orders
+                   WHERE company_id = :cid AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 5) AS recent_orders) AS recent_orders
     """)
 
     row = (await db.execute(statement, {
@@ -107,6 +107,7 @@ async def team_dashboard(db: AsyncSession = Depends(get_db), current_user: User 
     # Conditional aggregation replaces nine separate count queries.
     counts_stmt = text("""
         SELECT
+          count(*) FILTER (WHERE t.status = 'backlog') AS backlog,
           count(*) FILTER (WHERE t.status = 'todo') AS todo,
           count(*) FILTER (WHERE t.status = 'in_progress') AS in_progress,
           count(*) FILTER (WHERE t.status = 'review') AS review,
@@ -122,7 +123,7 @@ async def team_dashboard(db: AsyncSession = Depends(get_db), current_user: User 
     """)
     counts = (await db.execute(counts_stmt, {"cid": cid, "now": now})).mappings().one()
 
-    statuses = ["todo", "in_progress", "review", "done", "blocked"]
+    statuses = ["backlog", "todo", "in_progress", "review", "done", "blocked"]
     priorities = ["high", "medium", "low"]
     task_counts = {s: counts[s] for s in statuses}
     priority_counts = {p: counts[p] for p in priorities}
