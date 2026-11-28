@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   LayoutDashboard,
@@ -67,6 +68,7 @@ export default function TeamDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("team");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     apiGet<{ data: TeamData }>("/dashboard/team")
@@ -77,64 +79,13 @@ export default function TeamDashboardPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6 animate-in fade-in-0 duration-200">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-          <span>Dashboards</span>
-          <span className="text-primary font-bold border-b-2 border-primary pb-0.5">
-            Team Dashboard
-          </span>
-        </div>
+      <>
         <PageHeader
           title="Team Dashboard"
           description="Manage your team's tasks and progress."
-          icon={<LayoutDashboard className="h-6 w-6 text-primary" />}
         />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-2 bg-muted rounded-xl animate-pulse h-9 w-9" />
-                <div className="animate-pulse h-3 w-16 bg-muted rounded" />
-              </div>
-              <div className="animate-pulse h-8 w-12 bg-muted rounded mb-1" />
-              <div className="animate-pulse h-3 w-24 bg-muted rounded" />
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          <div className="xl:col-span-9 rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <div className="animate-pulse h-6 w-32 bg-muted rounded mb-6" />
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="space-y-3">
-                  <div className="animate-pulse h-4 w-20 bg-muted rounded mb-4" />
-                  {Array.from({ length: 2 }).map((_, j) => (
-                    <div key={j} className="rounded-xl border border-border/50 p-4 space-y-3">
-                      <div className="animate-pulse h-3 w-12 bg-muted rounded" />
-                      <div className="animate-pulse h-4 w-full bg-muted rounded" />
-                      <div className="animate-pulse h-3 w-20 bg-muted rounded" />
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="xl:col-span-3 rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <div className="animate-pulse h-6 w-28 bg-muted rounded mb-4" />
-            <div className="space-y-4">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3 p-3">
-                  <div className="animate-pulse h-10 w-10 bg-muted rounded-full" />
-                  <div className="flex-1 space-y-2">
-                    <div className="animate-pulse h-3 w-24 bg-muted rounded" />
-                    <div className="animate-pulse h-2 w-16 bg-muted rounded" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+        <LoadingSkeleton variant="page" />
+      </>
     );
   }
 
@@ -173,11 +124,14 @@ export default function TeamDashboardPage() {
     review: [],
     done: [],
   };
-  data?.recent_tasks.forEach((task) => {
-    if (task.status in groupedTasks) {
-      groupedTasks[task.status].push(task);
-    }
-  });
+  const query = search.trim().toLowerCase();
+  (data?.recent_tasks ?? [])
+    .filter((task) => !query || `${task.title} ${task.project_name ?? ""}`.toLowerCase().includes(query))
+    .forEach((task) => {
+      if (task.status in groupedTasks) {
+        groupedTasks[task.status].push(task);
+      }
+    });
 
   const stats = [
     { label: "Total Tasks", value: data?.total_tasks ?? 0, icon: Target },
@@ -241,6 +195,8 @@ export default function TeamDashboardPage() {
                 <input
                   type="text"
                   placeholder="Search tasks..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
                   className="pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
                 />
               </div>
@@ -272,6 +228,10 @@ export default function TeamDashboardPage() {
               {(data?.team_members ?? []).map((member) => (
                 <div
                   key={member.id}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => router.push(`/hr/employees/${member.id}`)}
+                  onKeyDown={(e) => { if (e.key === "Enter") router.push(`/hr/employees/${member.id}`); }}
                   className="flex items-center gap-3 p-3 rounded-xl hover:bg-muted/50 transition-colors cursor-pointer"
                 >
                   <div className="relative">
@@ -297,6 +257,10 @@ export default function TeamDashboardPage() {
               {(data?.active_projects ?? []).map((project) => (
                 <div
                   key={project.id}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => router.push(`/projects/projects/${project.id}`)}
+                  onKeyDown={(e) => { if (e.key === "Enter") router.push(`/projects/projects/${project.id}`); }}
                   className="p-3 rounded-xl hover:bg-muted/50 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2 mb-2">
@@ -324,50 +288,104 @@ export default function TeamDashboardPage() {
 }
 
 function TaskCard({ task }: { task: TeamData["recent_tasks"][number] }) {
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [menuOpen]);
+
   const priorityColors: Record<string, string> = {
+    critical: "bg-danger/10 text-danger",
     high: "bg-danger/10 text-danger",
+    normal: "bg-warning/10 text-warning",
     medium: "bg-warning/10 text-warning",
     low: "bg-success/10 text-success",
   };
 
   const priorityLabels: Record<string, string> = {
+    critical: "Critical",
     high: "High",
+    normal: "Medium",
     medium: "Medium",
     low: "Low",
   };
 
+  function open() {
+    router.push(`/projects/tasks/${task.id}`);
+  }
+
   return (
-    <div className="bg-muted/30 rounded-xl p-4 border border-border/50 hover:border-border transition-all cursor-pointer group">
-      <div className="flex items-center justify-between mb-2">
-        <span
-          className={`text-xs font-medium px-2 py-0.5 rounded-full ${priorityColors[task.priority] ?? "bg-muted text-muted-foreground"}`}
-        >
-          {priorityLabels[task.priority] ?? task.priority}
-        </span>
-        <button className="opacity-0 group-hover:opacity-100 p-1 hover:bg-muted rounded transition-all">
-          <MoreHorizontal className="h-4 w-4" />
-        </button>
-      </div>
-      <h5 className="text-sm font-medium mb-3">{task.title}</h5>
-      {task.project_name && (
-        <span className="inline-block text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full mb-3">
-          {task.project_name}
-        </span>
-      )}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-semibold text-primary">
-            #{task.assignee_id}
-          </div>
+    <div className="relative rounded-xl border border-border/50 bg-muted/30 p-4 transition-colors hover:border-border">
+      <div
+        role="link"
+        tabIndex={0}
+        onClick={open}
+        onKeyDown={(e) => { if (e.key === "Enter") open(); }}
+        className="cursor-pointer"
+      >
+        <div className="mb-2 pr-6">
+          <span
+            className={`text-xs font-medium px-2 py-0.5 rounded-full ${priorityColors[task.priority] ?? "bg-muted text-muted-foreground"}`}
+          >
+            {priorityLabels[task.priority] ?? task.priority}
+          </span>
         </div>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <h5 className="mb-3 text-sm font-medium">{task.title}</h5>
+        {task.project_name && (
+          <span className="mb-3 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+            {task.project_name}
+          </span>
+        )}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+              #{task.assignee_id}
+            </div>
+          </div>
           {task.due_date && (
-            <span className="flex items-center gap-1">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <Clock className="h-3 w-3" />
               {new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             </span>
           )}
         </div>
+      </div>
+
+      <div ref={menuRef}>
+        <button
+          type="button"
+          aria-label={`Actions for ${task.title}`}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+          className="absolute right-2 top-2 rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
+        {menuOpen && (
+          <div className="absolute right-2 top-9 z-20 w-36 overflow-hidden rounded-md border border-border bg-popover py-1 shadow-lg">
+            <button
+              type="button"
+              onClick={() => { setMenuOpen(false); open(); }}
+              className="block w-full px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-muted"
+            >
+              Open task
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMenuOpen(false); router.push(`/projects/tasks/${task.id}/edit`); }}
+              className="block w-full px-3 py-2 text-left text-xs text-foreground transition-colors hover:bg-muted"
+            >
+              Edit task
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
