@@ -67,3 +67,4 @@ alembic/versions/*.py
 skills-lock.json
 .trae
 .playwright-mcp
+.impeccable
