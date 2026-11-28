@@ -386,7 +386,11 @@ async def list_notifications(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_company),
 ):
-    query = select(Notification).where(Notification.user_id == current_user.id)
+    # count() OVER() gives the full filtered total on the same round trip as
+    # the page rows. A separate count query is only needed for an empty page.
+    query = select(Notification, sa_func.count().over().label("total_count")).where(
+        Notification.user_id == current_user.id
+    )
     count_query = select(sa_func.count()).select_from(Notification).where(
         Notification.user_id == current_user.id
     )
@@ -395,10 +399,10 @@ async def list_notifications(
         query = query.where(Notification.title.ilike(f"%{search}%"))
         count_query = count_query.where(Notification.title.ilike(f"%{search}%"))
 
-    total = (await db.execute(count_query)).scalar() or 0
     query = query.order_by(Notification.created_at.desc()).offset((page - 1) * per_page).limit(per_page)
-    result = await db.execute(query)
-    items = result.scalars().all()
+    rows = (await db.execute(query)).all()
+    total = rows[0].total_count if rows else ((await db.execute(count_query)).scalar() or 0)
+    items = [row.Notification for row in rows]
 
     return PaginatedResponse(
         items=[NotificationResponse.model_validate(i) for i in items],
