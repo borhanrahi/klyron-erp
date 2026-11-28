@@ -14,7 +14,7 @@ Current setup:
 ## Full VPS guide
 
 See **[VPS_SETUP.md](VPS_SETUP.md)** for the complete, step-by-step path: publishing `backend/` as a
-backend-only repository with `git subtree`, creating the VPS user and folders, `.env`, systemd,
+backend-only `api` branch with `git subtree`, creating the VPS user and folders, `.env`, systemd,
 nginx + certbot, Netlify environment variables, and the `git pull` update flow.
 
 ## Key details

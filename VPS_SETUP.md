@@ -17,43 +17,41 @@ Target layout on the VPS: `/var/www/api-klyron` contains `app/`, `alembic/`, `re
 
 ## 1. One-time prep on your local machine
 
-The monorepo keeps the backend in `backend/`. To let the VPS `git pull` a folder whose root *is* the
-backend, publish that folder as its own small repository with `git subtree`.
+The monorepo keeps the backend in `backend/`, and the frontend stays on `main` (Netlify builds
+from there). The backend is published as a **separate branch named `api` in the same repository**:
+that branch contains the contents of `backend/` at its root, so the VPS can clone only that branch
+into `/var/www/api-klyron`.
 
-1. Create an empty **private** repository under your account, e.g. `borhanrahi/api-klyron`.
-   Do not add a README.
-2. From `github.com/borhanrahi/klyron-erp` on your machine:
-
-```powershell
-git remote add api-origin https://github.com/borhanrahi/api-klyron.git
-git subtree push --prefix=backend api-origin main
-```
-
-This pushes the contents of `backend/` as the root of `api-klyron`. `backend/.gitignore` keeps
-`.env`, `venv/` and `__pycache__/` out of that repository.
-
-If GitHub rejects the push as non-fast-forward later, rebuild and force-push the split:
+This branch has already been created and pushed:
 
 ```powershell
-git subtree split --prefix=backend -b api-split
-git push api-origin api-split:main --force
-git branch -D api-split
+git push origin main                    # publish frontend + all repository changes
+git subtree split --prefix=backend -b api
+git push origin api                     # backend-only branch, files at root
+git checkout main                       # return to the frontend branch
 ```
 
-What these mean: `git subtree push --prefix=backend` publishes just the `backend/` folder as the
-root of another repository. The three fallback commands do the same thing but create a temporary
-local branch (`api-split`), force-push it over the remote `main`, then delete that temporary
-branch. Force is only needed because subtree splits create new commit IDs each time.
+To update the `api` branch later, rebuild it from the latest `main`:
+
+```powershell
+git checkout main
+git pull origin main
+git branch -D api
+git subtree split --prefix=backend -b api
+git push origin api --force
+git checkout main
+```
+
+`git subtree split` converts the `backend/` folder into a standalone history. Each split creates
+new commit IDs, so the remote `api` branch must be overwritten with `--force` on updates. The
+frontend on `main` is untouched. `backend/.gitignore` keeps `.env`, `venv/` and `__pycache__/`
+out of the branch.
 
 Two terminal symbols that often confuse here:
 - `>` is the PowerShell/Bash **continuation prompt** — it appears when a command is unfinished.
   It is not part of the command; do not type it.
 - `??` in `git status` means **untracked** (a new file Git does not know about yet). `M` means
   modified, `D` means deleted.
-
-**Simpler alternative (no subtree):** create the empty `api-klyron` repo, copy the *contents* of
-`backend/` into a local clone of it, commit, and push. For later updates, copy the changed backend
-files over and commit again. More manual, but easier to understand.
 
 ---
 
@@ -88,7 +86,7 @@ Clone into the target folder as that user:
 sudo mkdir -p /var/www/api-klyron
 sudo chown -R deploy:deploy /var/www/api-klyron
 su - deploy
-git clone https://github.com/borhanrahi/api-klyron.git /var/www/api-klyron
+git clone --branch api --single-branch https://github.com/borhanrahi/klyron-erp.git /var/www/api-klyron
 cd /var/www/api-klyron
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip
@@ -219,16 +217,13 @@ build time.
 ## 7. Update flow
 
 ### Local (monorepo)
-After any backend change:
-
-```powershell
-git subtree push --prefix=backend api-origin main
-```
+After any backend change, commit on `main`, push it, then rebuild the `api` branch using the
+four commands in **section 1**. The frontend keeps building from `main`.
 
 ### VPS
 ```bash
 cd /var/www/api-klyron
-git pull --ff-only
+git pull origin api
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m alembic upgrade head
 sudo systemctl restart klyron-api
@@ -236,11 +231,12 @@ sudo systemctl restart klyron-api
 
 Check: `sudo journalctl -u klyron-api -n 30` and `curl -s https://api-klyron.borhansoft.me/`.
 
-If `git pull --ff-only` complains about divergent history after a force-push, recover with:
+If `git pull origin api` complains about divergent history after the branch was force-pushed,
+recover with:
 
 ```bash
 git fetch origin
-git reset --hard origin/main
+git reset --hard origin/api
 ```
 
 ---
