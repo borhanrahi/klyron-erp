@@ -101,7 +101,7 @@ Create `/var/www/api-klyron/.env`. Generate a secret with `openssl rand -hex 32`
 
 ```env
 DATABASE_URL=postgresql+asyncpg://neondb_owner:npg_5Db4LdWnECoS@ep-winter-darkness-b4g7uw08.c-6.us-east-2.aws.neon.tech/neondb?ssl=require
-JWT_SECRET_KEY=<paste-a-long-random-secret>
+JWT_SECRET_KEY=83ca018cba24489d9b56d6b766743373f62cdf0ea494e9347862cc6c81272742
 JWT_ALGORITHM=HS256
 DEBUG=false
 APP_DEBUG=false
