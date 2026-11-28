@@ -38,6 +38,10 @@ export default function RootLayout({
       <head>
         <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/site.webmanifest" />
         <link rel="preconnect" href={API_BASE} />
         <script
           dangerouslySetInnerHTML={{

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -57,7 +57,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
 
       <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-border bg-card md:flex">
         <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-4">
-          <span className="brand-mark">K</span>
+          <span className="brand-mark"><img src="/favicon.svg" alt="" className="h-5 w-5" /></span>
           <span className="flex flex-col leading-tight">
             <span className="text-[13px] font-bold tracking-[-0.02em]">Klyron</span>
             <span className="text-[11px] text-muted-foreground">Customer portal</span>
@@ -76,7 +76,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="btn btn-ghost h-9 w-9 px-0">
             <Menu className="h-5 w-5" />
           </button>
-          <span className="flex items-center gap-2 text-[13px] font-semibold"><span className="brand-mark h-7 w-7">K</span> Portal</span>
+          <span className="flex items-center gap-2 text-[13px] font-semibold"><span className="brand-mark h-7 w-7"><img src="/favicon.svg" alt="" className="h-4 w-4" /></span> Portal</span>
         </header>
 
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 md:px-8 lg:px-10 lg:py-8">

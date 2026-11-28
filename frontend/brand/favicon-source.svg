@@ -1,0 +1,7 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Pivot K concept</title>
+  <path fill="#000000" fill-rule="evenodd" d="
+    M64 32 H96 V104 L168 32 H200 L128 136 L200 224 H168 L96 152 V224 H64 Z
+    M112 98 A30 30 0 1 0 112 158 A30 30 0 1 0 112 98 Z
+  "/>
+</svg>

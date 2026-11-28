@@ -1,0 +1,38 @@
+{
+  "brand": "Klyron ERP",
+  "tagline": "One workspace for the whole business",
+  "brief": "A premium ERP for SMEs and enterprises. It must feel dependable and intelligent without the blue-and-globe language that fills the category. The full name is the logo; a single K pivot serves as the favicon and app icon.",
+  "adjectives": ["premium", "precise", "dependable", "connected"],
+  "criteria": "Full name legible, distinctive in a category of blue marks, works in one colour and at favicon size.",
+  "industry": "saas",
+  "nav": ["Overview", "Modules", "Reports", "Settings"],
+  "brand_color": "#b8532a",
+  "tile_color": "#17191c",
+  "greyscale": false,
+  "final": true,
+  "round": 1,
+  "designer": "Klyron design",
+  "concepts": [
+    {
+      "name": "Klyron ERP",
+      "symbol": "dist/klyron-icon-mono-b8532a.svg",
+      "lockup": "klyron-logo-color.svg",
+      "avatar": "dist/klyron-icon-app-icon.svg",
+      "symbol_on_tile": "dist/klyron-icon-app-icon.svg",
+      "symbol_on_dark": "dist/klyron-icon-white.svg",
+      "lockup_on_dark": "dist/klyron-logo-white.svg",
+      "idea": "The full name with the o drawn as an open pivot; one K turns the whole system.",
+      "rationale": [
+        "The wordmark leads with the exact product name, not an initials puzzle",
+        "The pivot-o is the single ownable detail, carried into the K app icon",
+        "Copper and graphite avoid the blue/cube/arrow clichés of ERP branding"
+      ]
+    }
+  ],
+  "recommendation": "Approved direction: full-name wordmark for the logo, Pivot K for favicon and app icons.",
+  "next_steps": [
+    "Apply the wordmark to the product header and login",
+    "Use the K icon for favicon, PWA and social avatars",
+    "Keep one-colour and reversed files for print and embroidery"
+  ]
+}
