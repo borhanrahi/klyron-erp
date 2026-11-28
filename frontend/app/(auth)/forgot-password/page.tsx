@@ -8,8 +8,8 @@ export default function ForgotPasswordPage() {
     <main id="main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center px-5 py-12 sm:px-10">
       <div className="w-full max-w-[440px]">
         <Link href="/login" className="mb-10 inline-flex items-center gap-2.5" aria-label="Klyron ERP">
-          <span className="brand-mark"><img src="/favicon.svg" alt="" className="h-5 w-5" /></span>
-          <span className="text-sm font-bold tracking-[-0.02em]">Klyron ERP</span>
+          <img src="/klyron-logo-color.svg" alt="Klyron ERP" className="h-auto w-[180px]" />
+          
         </Link>
 
         <h1 className="text-[30px] font-bold tracking-[-0.04em]">Reset your password</h1>
