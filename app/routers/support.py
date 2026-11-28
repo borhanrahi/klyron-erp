@@ -92,6 +92,33 @@ async def get_ticket(
     return ResponseModel(data=TicketResponse.model_validate(ticket))
 
 
+@router.get("/tickets/{ticket_id}/full", response_model=ResponseModel)
+async def get_ticket_full(
+    ticket_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_company),
+):
+    """Ticket and its comments in one round trip, for the detail screen."""
+    result = await db.execute(
+        select(Ticket)
+        .options(selectinload(Ticket.comments))
+        .where(
+            Ticket.id == ticket_id,
+            Ticket.company_id == current_user.company_id,
+            Ticket.deleted_at.is_(None),
+        )
+    )
+    ticket = result.scalars().unique().one_or_none()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+
+    comments = sorted(ticket.comments, key=lambda c: c.created_at, reverse=True)
+    return ResponseModel(data={
+        "ticket": TicketResponse.model_validate(ticket),
+        "comments": [TicketCommentResponse.model_validate(c) for c in comments],
+    })
+
+
 @router.post("/tickets", response_model=ResponseModel, status_code=201)
 async def create_ticket(
     data: TicketCreate,
