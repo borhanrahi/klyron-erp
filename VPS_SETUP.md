@@ -216,6 +216,9 @@ build time.
 
 ## 7. Update flow
 
+Rule of thumb: **always push `main`; regenerate and push `api` only after a backend change.**
+The same decision table and commands are in `DEPLOYMENT.md` under "Daily workflow".
+
 ### Local (monorepo)
 After any backend change, commit on `main`, push it, then rebuild the `api` branch using the
 four commands in **section 1**. The frontend keeps building from `main`.
