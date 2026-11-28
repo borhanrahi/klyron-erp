@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { apiGet } from "@/lib/api";
 import {
@@ -61,6 +62,7 @@ function getInitials(name: string): string {
 }
 
 export default function TeamDashboardPage() {
+  const router = useRouter();
   const [data, setData] = useState<TeamData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -198,7 +200,11 @@ export default function TeamDashboardPage() {
         description="Manage your team's tasks and progress."
         icon={<LayoutDashboard className="h-6 w-6 text-primary" />}
         actions={
-          <button className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 cursor-pointer flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => router.push("/projects/tasks/new")}
+            className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 cursor-pointer flex items-center gap-2"
+          >
             <Plus className="h-4 w-4" />
             Add Task
           </button>

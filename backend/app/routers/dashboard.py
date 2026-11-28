@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func as sa_func, text
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from app.database import get_db
 from app.models.auth import User, AuditLog, Notification, Company
