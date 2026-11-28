@@ -18,6 +18,7 @@ interface Checklist {
 }
 interface Employee { id: number; full_name: string | null; department_name: string | null; }
 interface Page<T> { items: T[]; }
+interface Response<T> { data: T }
 const fmt = (v?: string | null) => v ? new Date(v).toLocaleDateString() : "—";
 const variant = (s: string) => s === "completed" ? "success" : s === "in_progress" ? "info" : "warning";
 
@@ -30,6 +31,7 @@ export default function OnboardingPage() {
   const [form, setForm] = useState({ employee_id: "" });
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [detailTasks, setDetailTasks] = useState<Task[]>([]);
 
   async function load() {
     setLoading(true); setError("");
@@ -56,7 +58,14 @@ export default function OnboardingPage() {
     finally { setSaving(false); }
   }
 
-  const pct = (c: Checklist) => c.tasks.length ? Math.round((c.tasks.filter((t) => t.status === "completed").length / c.tasks.length) * 100) : 0;
+  const pct = (c: Checklist) => c.tasks.length ? Math.round((c.tasks.filter((t) => t.status === "completed").length / c.tasks.length) * 100) : null;
+
+  async function showDetail(id: number) {
+    if (expanded === id) { setExpanded(null); return; }
+    setExpanded(id); setDetailTasks([]);
+    try { const res = await apiGet<Response<Checklist>>(`/hr/onboarding-checklists/${id}`); setDetailTasks(res.data.tasks || []); }
+    catch { setDetailTasks([]); }
+  }
 
   return (
     <div className="space-y-6">
@@ -88,19 +97,19 @@ export default function OnboardingPage() {
         <div className="space-y-4">
           {items.map((c) => (
             <div key={c.id} className="panel p-4">
-              <button type="button" className="flex w-full flex-col gap-4 text-left lg:flex-row lg:items-center" onClick={() => setExpanded(expanded === c.id ? null : c.id)}>
+              <button type="button" className="flex w-full flex-col gap-4 text-left lg:flex-row lg:items-center" onClick={() => void showDetail(c.id)}>
                 <div className="flex items-center gap-3 lg:w-64"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{name(c.employee_id).slice(0, 2).toUpperCase()}</div><div><p className="text-sm font-semibold">{name(c.employee_id)}</p><p className="text-xs text-muted-foreground">{employees.find((e) => e.id === c.employee_id)?.department_name || "—"}</p></div></div>
                 <div className="grid flex-1 grid-cols-2 gap-4 lg:grid-cols-3">
                   <div><p className="text-xs text-muted-foreground">Started</p><p className="text-sm font-medium">{fmt(c.started_at)}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Progress</p><div className="mt-2 flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${pct(c)}%` }} /></div><span className="num text-xs font-medium">{pct(c)}%</span></div></div>
-                  <div><p className="text-xs text-muted-foreground">Tasks</p><p className="num text-sm font-medium">{c.tasks.filter((t) => t.status === "completed").length}/{c.tasks.length}</p></div>
+                  <div><p className="text-xs text-muted-foreground">Progress</p><div className="mt-2 flex items-center gap-2"><div className="h-2 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${pct(c) ?? 0}%` }} /></div><span className="num text-xs font-medium">{pct(c) === null ? "—" : `${pct(c)}%`}</span></div></div>
+                  <div><p className="text-xs text-muted-foreground">Tasks</p><p className="num text-sm font-medium">{c.tasks.length ? `${c.tasks.filter((t) => t.status === "completed").length}/${c.tasks.length}` : "—"}</p></div>
                 </div>
                 <StatusBadge status={c.status} variant={variant(c.status)} />
               </button>
               {expanded === c.id && (
                 <div className="mt-4 border-t border-border pt-4">
-                  {c.tasks.length === 0 ? <p className="text-sm text-muted-foreground">No tasks recorded in this checklist.</p> : (
-                    <div className="grid gap-2 sm:grid-cols-2">{c.tasks.map((t) => <div key={t.id} className="flex items-center justify-between rounded-lg bg-muted p-3 text-sm"><span className="flex items-center gap-2">{t.status === "completed" ? <CheckCircle className="h-4 w-4 text-success" /> : <Clock className="h-4 w-4 text-muted-foreground" />}{t.title}</span><span className="text-xs text-muted-foreground">{fmt(t.due_date)}</span></div>)}</div>
+                  {detailTasks.length === 0 ? <p className="text-sm text-muted-foreground">No tasks recorded in this checklist.</p> : (
+                    <div className="grid gap-2 sm:grid-cols-2">{detailTasks.map((t) => <div key={t.id} className="flex items-center justify-between rounded-lg bg-muted p-3 text-sm"><span className="flex items-center gap-2">{t.status === "completed" ? <CheckCircle className="h-4 w-4 text-success" /> : <Clock className="h-4 w-4 text-muted-foreground" />}{t.title}</span><span className="text-xs text-muted-foreground">{fmt(t.due_date)}</span></div>)}</div>
                   )}
                 </div>
               )}

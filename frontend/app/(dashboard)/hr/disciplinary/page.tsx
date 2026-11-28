@@ -138,7 +138,7 @@ export default function DisciplinaryPage() {
                       <td><StatusBadge status={i.status} variant={variant(i.status)} /></td>
                       <td className="text-right"><button type="button" className="btn btn-secondary h-8" onClick={(e) => { e.stopPropagation(); setEditing(i); }}>Edit</button></td>
                     </tr>
-                    {expanded === i.id && <tr><td colSpan={5} className="bg-muted/40 text-sm text-muted-foreground">{i.description || "No description recorded."}{i.actions.length > 0 ? ` · Actions: ${i.actions.map((a) => a.action_type).join(", ")}` : ""}</td></tr>}
+                    {expanded === i.id && <tr><td colSpan={5} className="bg-muted/40 text-sm text-muted-foreground">{i.description || "No description recorded."}{detailActions.length > 0 ? ` · Actions: ${detailActions.map((a) => a.action_type).join(", ")}` : ""}</td></tr>}
                   </Fragment>
                 ))}
                 {items.length === 0 && <tr><td colSpan={5} className="py-12 text-center text-sm text-muted-foreground">No incidents match these filters.</td></tr>}

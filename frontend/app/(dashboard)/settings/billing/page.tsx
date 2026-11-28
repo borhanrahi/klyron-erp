@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPut } from "@/lib/api";
-import { CreditCard, Download, Receipt, Check, ArrowRight, Users, HardDrive, GitBranch, X } from "lucide-react";
+import { CreditCard, Download, Receipt, Check, ArrowRight, Users, HardDrive, GitBranch } from "lucide-react";
 
 interface Subscription {
   id: number;

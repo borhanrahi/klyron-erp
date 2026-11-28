@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPut } from "@/lib/api";
-import { Bug, ArrowLeft, Save, Calendar, X, Clock } from "lucide-react";
+import { Bug, ArrowLeft, Save, Calendar, Clock } from "lucide-react";
 
 interface BugItem {
   id: number;

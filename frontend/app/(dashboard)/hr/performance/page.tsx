@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/common/PageHeader";
 import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
-import { TrendingUp, Users, Target, Award, Star } from "lucide-react";
+import { TrendingUp, Target, Award, Star } from "lucide-react";
 
 interface Review { id: number; employee_id: number; period: string | null; rating: number | null; status: string; created_at: string | null; }
 interface Kpi { id: number; name: string; status: string; }
