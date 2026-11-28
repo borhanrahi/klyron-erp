@@ -41,13 +41,8 @@ async def root():
         "message": "Welcome to Klyron ERP API",
         "version": app.version,
         "docs": "/docs",
-        "health": "/health",
         "api_base": "/api/v1",
     })
-
-@app.get("/health")
-async def health_check():
-    return {"status": "healthy", "version": "1.0.0"}
 
 _keepalive_task = None
 
@@ -59,12 +54,12 @@ async def startup_event():
 
     async def _ping():
         while True:
-            await asyncio.sleep(240)
             try:
                 async with engine.connect() as conn:
                     await conn.execute(sa_text("SELECT 1"))
             except Exception:
                 pass
+            await asyncio.sleep(120)
 
     _keepalive_task = asyncio.create_task(_ping())
 
