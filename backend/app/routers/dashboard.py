@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func as sa_func
-from datetime import datetime, timedelta
+from sqlalchemy import select, func as sa_func, text
+from datetime import datetime
 
 from app.database import get_db
 from app.models.auth import User, AuditLog, Notification, Company
@@ -21,124 +21,79 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 @router.get("/executive", response_model=ResponseModel)
 async def executive_dashboard(db: AsyncSession = Depends(get_db), current_user: User = Depends(require_company)):
     cid = current_user.company_id
-
-    # Revenue from invoices
-    total_revenue = (await db.execute(
-        select(sa_func.coalesce(sa_func.sum(Invoice.total), 0))
-        .where(Invoice.company_id == cid, Invoice.status.in_(["paid", "partial"]))
-    )).scalar() or 0
-
-    # Pending invoices (balance due)
-    pending_revenue = (await db.execute(
-        select(sa_func.coalesce(sa_func.sum(Invoice.balance_due), 0))
-        .where(Invoice.company_id == cid, Invoice.status.in_(["sent", "overdue", "partial"]))
-    )).scalar() or 0
-
-    # Expenses
-    total_expenses = (await db.execute(
-        select(sa_func.coalesce(sa_func.sum(Expense.amount), 0))
-        .where(Expense.company_id == cid)
-    )).scalar() or 0
-
-    # Customers
-    total_customers = (await db.execute(
-        select(sa_func.count()).select_from(Customer)
-        .where(Customer.company_id == cid)
-    )).scalar() or 0
-
-    # New customers this month
     month_start = datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    new_customers_month = (await db.execute(
-        select(sa_func.count()).select_from(Customer)
-        .where(Customer.company_id == cid, Customer.created_at >= month_start)
-    )).scalar() or 0
-
-    # Orders
-    total_orders = (await db.execute(
-        select(sa_func.count()).select_from(SalesOrder)
-        .where(SalesOrder.company_id == cid)
-    )).scalar() or 0
-
-    pending_orders = (await db.execute(
-        select(sa_func.count()).select_from(SalesOrder)
-        .where(SalesOrder.company_id == cid, SalesOrder.status.in_(["draft", "confirmed", "processing"]))
-    )).scalar() or 0
-
-    # Leads
-    total_leads = (await db.execute(
-        select(sa_func.count()).select_from(Lead)
-        .where(Lead.company_id == cid)
-    )).scalar() or 0
-
-    active_leads = (await db.execute(
-        select(sa_func.count()).select_from(Lead)
-        .where(Lead.company_id == cid, Lead.status.in_(["new", "contacted", "qualified", "proposal"]))
-    )).scalar() or 0
-
-    # Deals
-    total_deals = (await db.execute(
-        select(sa_func.count()).select_from(Deal)
-        .where(Deal.company_id == cid)
-    )).scalar() or 0
-
-    won_deals = (await db.execute(
-        select(sa_func.count()).select_from(Deal)
-        .where(Deal.company_id == cid, Deal.status == "won")
-    )).scalar() or 0
-
-    # POS sales today
     today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    pos_today = (await db.execute(
-        select(sa_func.coalesce(sa_func.sum(POSSale.total), 0))
-        .where(POSSale.company_id == cid, POSSale.created_at >= today_start)
-    )).scalar() or 0
 
-    # Open tickets
-    open_tickets = (await db.execute(
-        select(sa_func.count()).select_from(Ticket)
-        .where(Ticket.company_id == cid, Ticket.status.in_(["open", "new", "pending"]))
-    )).scalar() or 0
+    # A single statement returns every metric and both recent lists. With a
+    # remote database, round trips cost far more than the aggregates themselves.
+    statement = text("""
+        SELECT
+          (SELECT coalesce(sum(total), 0) FROM invoices
+            WHERE company_id = :cid AND status IN ('paid', 'partial')) AS total_revenue,
+          (SELECT coalesce(sum(balance_due), 0) FROM invoices
+            WHERE company_id = :cid AND status IN ('sent', 'overdue', 'partial')) AS pending_revenue,
+          (SELECT coalesce(sum(amount), 0) FROM expenses
+            WHERE company_id = :cid) AS total_expenses,
+          (SELECT count(*) FROM customers WHERE company_id = :cid) AS total_customers,
+          (SELECT count(*) FROM customers
+            WHERE company_id = :cid AND created_at >= :month_start) AS new_customers_month,
+          (SELECT count(*) FROM sales_orders WHERE company_id = :cid) AS total_orders,
+          (SELECT count(*) FROM sales_orders
+            WHERE company_id = :cid AND status IN ('draft', 'confirmed', 'processing')) AS pending_orders,
+          (SELECT count(*) FROM leads WHERE company_id = :cid) AS total_leads,
+          (SELECT count(*) FROM leads
+            WHERE company_id = :cid AND status IN ('new', 'contacted', 'qualified', 'proposal')) AS active_leads,
+          (SELECT count(*) FROM deals WHERE company_id = :cid) AS total_deals,
+          (SELECT count(*) FROM deals WHERE company_id = :cid AND status = 'won') AS won_deals,
+          (SELECT coalesce(sum(total), 0) FROM pos_sales
+            WHERE company_id = :cid AND created_at >= :today_start) AS pos_today,
+          (SELECT count(*) FROM tickets
+            WHERE company_id = :cid AND status IN ('open', 'new', 'pending')) AS open_tickets,
+          (SELECT count(*) FROM employees
+            WHERE company_id = :cid AND deleted_at IS NULL) AS total_employees,
+          (SELECT coalesce(json_agg(json_build_object(
+              'id', id, 'invoice_number', invoice_number, 'total', total,
+              'status', status, 'created_at', created_at) ORDER BY created_at DESC), '[]'::json)
+             FROM (SELECT id, invoice_number, total, status, created_at FROM invoices
+                   WHERE company_id = :cid ORDER BY created_at DESC LIMIT 5) AS recent_invoices) AS recent_invoices,
+          (SELECT coalesce(json_agg(json_build_object(
+              'id', id, 'order_number', order_number, 'total', total,
+              'status', status, 'created_at', created_at) ORDER BY created_at DESC), '[]'::json)
+             FROM (SELECT id, order_number, total, status, created_at FROM sales_orders
+                   WHERE company_id = :cid ORDER BY created_at DESC LIMIT 5) AS recent_orders) AS recent_orders
+    """)
 
-    # Employees
-    total_employees = (await db.execute(
-        select(sa_func.count()).select_from(Employee)
-        .where(Employee.company_id == cid, Employee.deleted_at.is_(None))
-    )).scalar() or 0
+    row = (await db.execute(statement, {
+        "cid": cid,
+        "month_start": month_start,
+        "today_start": today_start,
+    })).mappings().one()
 
-    # Recent invoices (last 5)
-    recent_invoices_q = await db.execute(
-        select(Invoice).where(Invoice.company_id == cid).order_by(Invoice.created_at.desc()).limit(5)
-    )
-    recent_invoices = [
-        {"id": inv.id, "invoice_number": inv.invoice_number, "total": float(inv.total or 0),
-         "status": inv.status, "created_at": inv.created_at.isoformat() if inv.created_at else None}
-        for inv in recent_invoices_q.scalars().all()
-    ]
-
-    # Recent orders (last 5)
-    recent_orders_q = await db.execute(
-        select(SalesOrder).where(SalesOrder.company_id == cid).order_by(SalesOrder.created_at.desc()).limit(5)
-    )
-    recent_orders = [
-        {"id": o.id, "order_number": o.order_number, "total": float(o.total or 0),
-         "status": o.status, "created_at": o.created_at.isoformat() if o.created_at else None}
-        for o in recent_orders_q.scalars().all()
-    ]
+    total_revenue = float(row["total_revenue"] or 0)
+    total_expenses = float(row["total_expenses"] or 0)
+    recent_invoices = row["recent_invoices"] or []
+    recent_orders = row["recent_orders"] or []
+    if isinstance(recent_invoices, str):
+        import json
+        recent_invoices = json.loads(recent_invoices)
+    if isinstance(recent_orders, str):
+        import json
+        recent_orders = json.loads(recent_orders)
 
     return ResponseModel(data={
         "revenue": {
-            "total": float(total_revenue),
-            "pending": float(pending_revenue),
-            "expenses": float(total_expenses),
-            "profit": float(total_revenue) - float(total_expenses),
+            "total": total_revenue,
+            "pending": float(row["pending_revenue"] or 0),
+            "expenses": total_expenses,
+            "profit": total_revenue - total_expenses,
         },
-        "customers": {"total": total_customers, "new_this_month": new_customers_month},
-        "orders": {"total": total_orders, "pending": pending_orders},
-        "leads": {"total": total_leads, "active": active_leads},
-        "deals": {"total": total_deals, "won": won_deals},
-        "pos_today": float(pos_today),
-        "tickets": {"open": open_tickets},
-        "employees": total_employees,
+        "customers": {"total": row["total_customers"], "new_this_month": row["new_customers_month"]},
+        "orders": {"total": row["total_orders"], "pending": row["pending_orders"]},
+        "leads": {"total": row["total_leads"], "active": row["active_leads"]},
+        "deals": {"total": row["total_deals"], "won": row["won_deals"]},
+        "pos_today": float(row["pos_today"] or 0),
+        "tickets": {"open": row["open_tickets"]},
+        "employees": row["total_employees"],
         "recent_invoices": recent_invoices,
         "recent_orders": recent_orders,
     })
@@ -147,40 +102,31 @@ async def executive_dashboard(db: AsyncSession = Depends(get_db), current_user: 
 @router.get("/team", response_model=ResponseModel)
 async def team_dashboard(db: AsyncSession = Depends(get_db), current_user: User = Depends(require_company)):
     cid = current_user.company_id
-
-    # Task counts by status
-    statuses = ["todo", "in_progress", "review", "done", "blocked"]
-    task_counts = {}
-    for status in statuses:
-        count = (await db.execute(
-            select(sa_func.count()).select_from(ProjectTask)
-            .join(Project, ProjectTask.project_id == Project.id)
-            .where(Project.company_id == cid, ProjectTask.status == status)
-        )).scalar() or 0
-        task_counts[status] = count
-
-    total_tasks = sum(task_counts.values())
-
-    # Tasks by priority
-    priorities = ["high", "medium", "low"]
-    priority_counts = {}
-    for p in priorities:
-        count = (await db.execute(
-            select(sa_func.count()).select_from(ProjectTask)
-            .join(Project, ProjectTask.project_id == Project.id)
-            .where(Project.company_id == cid, ProjectTask.priority == p)
-        )).scalar() or 0
-        priority_counts[p] = count
-
-    # Overdue tasks
     now = datetime.utcnow()
-    overdue_tasks = (await db.execute(
-        select(sa_func.count()).select_from(ProjectTask)
-        .join(Project, ProjectTask.project_id == Project.id)
-        .where(Project.company_id == cid, ProjectTask.due_date < now, ProjectTask.status != "done")
-    )).scalar() or 0
 
-    # Recent tasks with project info
+    # Conditional aggregation replaces nine separate count queries.
+    counts_stmt = text("""
+        SELECT
+          count(*) FILTER (WHERE t.status = 'todo') AS todo,
+          count(*) FILTER (WHERE t.status = 'in_progress') AS in_progress,
+          count(*) FILTER (WHERE t.status = 'review') AS review,
+          count(*) FILTER (WHERE t.status = 'done') AS done,
+          count(*) FILTER (WHERE t.status = 'blocked') AS blocked,
+          count(*) FILTER (WHERE t.priority = 'high') AS high,
+          count(*) FILTER (WHERE t.priority = 'medium') AS medium,
+          count(*) FILTER (WHERE t.priority = 'low') AS low,
+          count(*) FILTER (WHERE t.due_date < :now AND t.status <> 'done') AS overdue
+        FROM project_tasks t
+        JOIN projects p ON t.project_id = p.id
+        WHERE p.company_id = :cid
+    """)
+    counts = (await db.execute(counts_stmt, {"cid": cid, "now": now})).mappings().one()
+
+    statuses = ["todo", "in_progress", "review", "done", "blocked"]
+    priorities = ["high", "medium", "low"]
+    task_counts = {s: counts[s] for s in statuses}
+    priority_counts = {p: counts[p] for p in priorities}
+
     recent_tasks_q = await db.execute(
         select(ProjectTask.id, ProjectTask.title, ProjectTask.status, ProjectTask.priority,
                ProjectTask.due_date, Project.name.label("project_name"), ProjectTask.assignee_id)
@@ -195,7 +141,6 @@ async def team_dashboard(db: AsyncSession = Depends(get_db), current_user: User 
         for r in recent_tasks_q.all()
     ]
 
-    # Team members (employees with task counts)
     team_q = await db.execute(
         select(Employee.id, User.full_name, Employee.designation_id,
                sa_func.count(ProjectTask.id).label("task_count"))
@@ -212,7 +157,6 @@ async def team_dashboard(db: AsyncSession = Depends(get_db), current_user: User 
         for r in team_q.all()
     ]
 
-    # Active projects
     projects_q = await db.execute(
         select(Project).where(Project.company_id == cid, Project.status.in_(["active", "in_progress"]))
         .order_by(Project.created_at.desc()).limit(5)
@@ -224,9 +168,9 @@ async def team_dashboard(db: AsyncSession = Depends(get_db), current_user: User 
 
     return ResponseModel(data={
         "task_counts": task_counts,
-        "total_tasks": total_tasks,
+        "total_tasks": sum(task_counts.values()),
         "priority_counts": priority_counts,
-        "overdue_tasks": overdue_tasks,
+        "overdue_tasks": counts["overdue"],
         "recent_tasks": recent_tasks,
         "team_members": team_members,
         "active_projects": active_projects,

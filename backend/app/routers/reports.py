@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func as sa_func
+from sqlalchemy import select, func as sa_func, text, text
 from datetime import datetime, timedelta
 
 from app.database import get_db
@@ -23,74 +23,50 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 async def reports_dashboard(db: AsyncSession = Depends(get_db), current_user: User = Depends(require_company)):
     cid = current_user.company_id
 
-    # Sales
-    total_customers = (await db.execute(select(sa_func.count()).select_from(Customer).where(Customer.company_id == cid, Customer.deleted_at.is_(None)))).scalar() or 0
-    total_leads = (await db.execute(select(sa_func.count()).select_from(Lead).where(Lead.company_id == cid, Lead.deleted_at.is_(None)))).scalar() or 0
-    total_deals = (await db.execute(select(sa_func.count()).select_from(Deal).where(Deal.company_id == cid, Deal.deleted_at.is_(None)))).scalar() or 0
-    total_orders = (await db.execute(select(sa_func.count()).select_from(SalesOrder).where(SalesOrder.company_id == cid, SalesOrder.deleted_at.is_(None)))).scalar() or 0
-
-    # Finance
-    total_invoices = (await db.execute(select(sa_func.count()).select_from(Invoice).where(Invoice.company_id == cid, Invoice.deleted_at.is_(None)))).scalar() or 0
-    total_revenue = (await db.execute(select(sa_func.coalesce(sa_func.sum(Invoice.total), 0)).where(Invoice.company_id == cid, Invoice.deleted_at.is_(None)))).scalar() or 0
-    total_expenses = (await db.execute(select(sa_func.coalesce(sa_func.sum(Expense.amount), 0)).where(Expense.company_id == cid, Expense.deleted_at.is_(None)))).scalar() or 0
-
-    # Inventory
-    total_items = (await db.execute(select(sa_func.count()).select_from(Item).where(Item.company_id == cid, Item.deleted_at.is_(None)))).scalar() or 0
-    total_warehouses = (await db.execute(select(sa_func.count()).select_from(Warehouse).where(Warehouse.company_id == cid, Warehouse.deleted_at.is_(None)))).scalar() or 0
-
-    # Procurement
-    total_suppliers = (await db.execute(select(sa_func.count()).select_from(Supplier).where(Supplier.company_id == cid, Supplier.deleted_at.is_(None)))).scalar() or 0
-    total_purchase_orders = (await db.execute(select(sa_func.count()).select_from(PurchaseOrder).where(PurchaseOrder.company_id == cid))).scalar() or 0
-
-    # Projects - tasks don't have company_id, count via project join
-    total_projects = (await db.execute(select(sa_func.count()).select_from(Project).where(Project.company_id == cid, Project.deleted_at.is_(None)))).scalar() or 0
-    total_tasks = (await db.execute(select(sa_func.count()).select_from(ProjectTask).join(Project, ProjectTask.project_id == Project.id).where(Project.company_id == cid))).scalar() or 0
-
-    # Support
-    total_tickets = (await db.execute(select(sa_func.count()).select_from(Ticket).where(Ticket.company_id == cid, Ticket.deleted_at.is_(None)))).scalar() or 0
-    open_tickets = (await db.execute(select(sa_func.count()).select_from(Ticket).where(Ticket.company_id == cid, Ticket.deleted_at.is_(None), Ticket.status.in_(["open", "new", "pending"])))).scalar() or 0
-
-    # HR
-    total_employees = (await db.execute(select(sa_func.count()).select_from(Employee).where(Employee.company_id == cid, Employee.deleted_at.is_(None)))).scalar() or 0
-
-    # POS
-    total_pos_sales = (await db.execute(select(sa_func.count()).select_from(POSSale).where(POSSale.company_id == cid))).scalar() or 0
+    # One round trip instead of sixteen. The aggregates are trivial; the
+    # latency of a remote database is what made this endpoint slow.
+    statement = text("""
+        SELECT
+          (SELECT count(*) FROM customers WHERE company_id = :cid AND deleted_at IS NULL) AS customers,
+          (SELECT count(*) FROM leads WHERE company_id = :cid AND deleted_at IS NULL) AS leads,
+          (SELECT count(*) FROM deals WHERE company_id = :cid AND deleted_at IS NULL) AS deals,
+          (SELECT count(*) FROM sales_orders WHERE company_id = :cid AND deleted_at IS NULL) AS orders,
+          (SELECT count(*) FROM invoices WHERE company_id = :cid AND deleted_at IS NULL) AS invoices,
+          (SELECT coalesce(sum(total), 0) FROM invoices WHERE company_id = :cid AND deleted_at IS NULL) AS revenue,
+          (SELECT coalesce(sum(amount), 0) FROM expenses WHERE company_id = :cid AND deleted_at IS NULL) AS expenses,
+          (SELECT count(*) FROM items WHERE company_id = :cid AND deleted_at IS NULL) AS items,
+          (SELECT count(*) FROM warehouses WHERE company_id = :cid AND deleted_at IS NULL) AS warehouses,
+          (SELECT count(*) FROM suppliers WHERE company_id = :cid AND deleted_at IS NULL) AS suppliers,
+          (SELECT count(*) FROM purchase_orders WHERE company_id = :cid) AS purchase_orders,
+          (SELECT count(*) FROM projects WHERE company_id = :cid AND deleted_at IS NULL) AS projects,
+          (SELECT count(*) FROM project_tasks t JOIN projects p ON t.project_id = p.id
+             WHERE p.company_id = :cid) AS tasks,
+          (SELECT count(*) FROM tickets WHERE company_id = :cid AND deleted_at IS NULL) AS tickets,
+          (SELECT count(*) FROM tickets
+             WHERE company_id = :cid AND deleted_at IS NULL
+               AND status IN ('open', 'new', 'pending')) AS open_tickets,
+          (SELECT count(*) FROM employees WHERE company_id = :cid AND deleted_at IS NULL) AS employees,
+          (SELECT count(*) FROM pos_sales WHERE company_id = :cid) AS pos_sales
+    """)
+    row = (await db.execute(statement, {"cid": cid})).mappings().one()
+    revenue = float(row["revenue"] or 0)
+    expenses = float(row["expenses"] or 0)
 
     return ResponseModel(data={
         "sales": {
-            "customers": total_customers,
-            "leads": total_leads,
-            "deals": total_deals,
-            "orders": total_orders,
+            "customers": row["customers"], "leads": row["leads"],
+            "deals": row["deals"], "orders": row["orders"],
         },
         "finance": {
-            "invoices": total_invoices,
-            "revenue": float(total_revenue),
-            "expenses": float(total_expenses),
-            "profit": float(total_revenue) - float(total_expenses),
+            "invoices": row["invoices"], "revenue": revenue,
+            "expenses": expenses, "profit": revenue - expenses,
         },
-        "inventory": {
-            "items": total_items,
-            "warehouses": total_warehouses,
-        },
-        "procurement": {
-            "suppliers": total_suppliers,
-            "purchase_orders": total_purchase_orders,
-        },
-        "projects": {
-            "projects": total_projects,
-            "tasks": total_tasks,
-        },
-        "support": {
-            "tickets": total_tickets,
-            "open_tickets": open_tickets,
-        },
-        "hr": {
-            "employees": total_employees,
-        },
-        "pos": {
-            "sales": total_pos_sales,
-        },
+        "inventory": {"items": row["items"], "warehouses": row["warehouses"]},
+        "procurement": {"suppliers": row["suppliers"], "purchase_orders": row["purchase_orders"]},
+        "projects": {"projects": row["projects"], "tasks": row["tasks"]},
+        "support": {"tickets": row["tickets"], "open_tickets": row["open_tickets"]},
+        "hr": {"employees": row["employees"]},
+        "pos": {"sales": row["pos_sales"]},
     })
 
 
