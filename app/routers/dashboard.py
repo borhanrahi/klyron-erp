@@ -133,7 +133,7 @@ async def team_dashboard(db: AsyncSession = Depends(get_db), current_user: User 
         .join(Project, ProjectTask.project_id == Project.id)
         .where(Project.company_id == cid)
         .order_by(ProjectTask.created_at.desc())
-        .limit(20)
+        .limit(100)
     )
     recent_tasks = [
         {"id": r[0], "title": r[1], "status": r[2], "priority": r[3],
