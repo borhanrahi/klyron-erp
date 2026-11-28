@@ -6,6 +6,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { PageHeader } from "@/components/common/PageHeader";
 import { KPICard } from "@/components/common/KPICard";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Users,
   CalendarCheck,
@@ -108,9 +109,7 @@ export default function ManagementDashboard() {
 
   if (loading || !profile) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 
@@ -208,9 +207,7 @@ export default function ManagementDashboard() {
         </div>
         <div className="p-4">
           {fetching ? (
-            <div className="flex justify-center py-8">
-              <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full" />
-            </div>
+            <LoadingSkeleton variant="table" />
           ) : pendingItems.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <CheckCircle2 className="h-8 w-8 mx-auto mb-2 text-emerald-500" />

@@ -1,87 +1,59 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { PageHeader } from "@/components/common/PageHeader";
 import { KPICard } from "@/components/common/KPICard";
 import {
-  LayoutDashboard,
-  Users,
-  ShoppingCart,
-  DollarSign,
-  ArrowUpRight,
-  AlertCircle,
-  Receipt,
-  Package,
+  ArrowUpRight, AlertCircle, Receipt, Package, DollarSign, Users,
+  ShoppingCart, Download, ArrowRight,
 } from "lucide-react";
 
 interface DashboardData {
-  revenue: {
-    total: number;
-    pending: number;
-    expenses: number;
-    profit: number;
-  };
-  customers: {
-    total: number;
-    new_this_month: number;
-  };
-  orders: {
-    total: number;
-    pending: number;
-  };
-  leads: {
-    total: number;
-    active: number;
-  };
-  deals: {
-    total: number;
-    won: number;
-  };
+  revenue: { total: number; pending: number; expenses: number; profit: number };
+  customers: { total: number; new_this_month: number };
+  orders: { total: number; pending: number };
+  leads: { total: number; active: number };
+  deals: { total: number; won: number };
   pos_today: number;
-  tickets: {
-    open: number;
-  };
+  tickets: { open: number };
   employees: number;
-  recent_invoices: {
-    id: number;
-    invoice_number: string;
-    total: number;
-    status: string;
-    created_at: string;
-  }[];
-  recent_orders: {
-    id: number;
-    order_number: string;
-    total: number;
-    status: string;
-    created_at: string;
-  }[];
+  recent_invoices: { id: number; invoice_number: string; total: number; status: string; created_at: string }[];
+  recent_orders: { id: number; order_number: string; total: number; status: string; created_at: string }[];
 }
 
 function formatCurrency(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function formatNumber(value: number): string {
-  return value.toLocaleString("en-US");
+  return Number(value || 0).toLocaleString("en-US");
 }
 
-function statusBadge(status: string) {
+function statusClass(status: string) {
   const map: Record<string, string> = {
-    paid: "bg-success/10 text-success",
-    pending: "bg-warning/10 text-warning",
-    overdue: "bg-danger/10 text-danger",
-    confirmed: "bg-success/10 text-success",
-    draft: "bg-muted text-muted-foreground",
-    cancelled: "bg-danger/10 text-danger",
+    paid: "badge-success", confirmed: "badge-success", completed: "badge-success",
+    pending: "badge-warning", overdue: "badge-danger", cancelled: "badge-danger",
+    draft: "badge-neutral",
   };
-  return map[status] || "bg-muted text-muted-foreground";
+  return map[status] || "badge-neutral";
 }
 
-function SkeletonBlock({ className }: { className?: string }) {
+function Skeleton({ className }: { className?: string }) {
+  return <div className={`skeleton ${className ?? ""}`} />;
+}
+
+function FinancialBar({ label, value, max, tone }: { label: string; value: number; max: number; tone: string }) {
+  const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0;
   return (
-    <div className={`animate-pulse rounded-lg bg-muted/50 ${className ?? ""}`} />
+    <div className="grid grid-cols-[minmax(120px,1fr)_minmax(0,2fr)_auto] items-center gap-4 py-2.5">
+      <span className="text-[12px] text-muted-foreground">{label}</span>
+      <span className="h-1.5 overflow-hidden rounded-full bg-muted">
+        <span className={`block h-full rounded-full ${tone}`} style={{ width: `${pct}%` }} />
+      </span>
+      <span className="num text-right text-[12px] font-semibold">{formatCurrency(value)}</span>
+    </div>
   );
 }
 
@@ -97,7 +69,7 @@ export default function DashboardPage() {
         const res = await apiGet<{ data: DashboardData }>("/dashboard/executive");
         if (!cancelled) setData(res.data);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load dashboard");
+        if (!cancelled) setError(err instanceof Error ? err.message : "The dashboard could not be loaded.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -105,258 +77,188 @@ export default function DashboardPage() {
     return () => { cancelled = true; };
   }, []);
 
+  function exportCsv() {
+    if (!data) return;
+    const rows = [
+      ["Type", "Reference", "Amount", "Status", "Date"],
+      ...data.recent_invoices.map((inv) => ["Invoice", inv.invoice_number, inv.total, inv.status, inv.created_at]),
+      ...data.recent_orders.map((ord) => ["Order", ord.order_number, ord.total, ord.status, ord.created_at]),
+    ];
+    const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "klyron-recent-activity.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const header = (
+    <PageHeader
+      title="Overview"
+      description="A live view of revenue, orders and operations across the business."
+      icon={<DollarSign className="h-6 w-6" />}
+      actions={
+        <button type="button" onClick={exportCsv} className="btn btn-secondary" disabled={!data}>
+          <Download className="h-4 w-4" />
+          Export CSV
+        </button>
+      }
+    />
+  );
+
   if (error) {
     return (
-      <div className="space-y-8 animate-in fade-in-0 duration-200">
-        <PageHeader
-          title="Executive Dashboard"
-          description="Welcome back, here's what's happening today."
-          icon={<LayoutDashboard className="h-6 w-6 text-primary" />}
-        />
-        <div className="rounded-2xl border border-border bg-card p-12 text-center">
-          <AlertCircle className="h-12 w-12 text-danger mx-auto mb-4" />
-          <p className="text-lg font-medium text-foreground mb-2">Failed to load dashboard</p>
-          <p className="text-sm text-muted-foreground">{error}</p>
+      <>
+        {header}
+        <div className="panel flex flex-col items-center gap-3 px-6 py-16 text-center">
+          <AlertCircle className="h-8 w-8 text-danger" />
+          <p className="text-[15px] font-semibold">Dashboard unavailable</p>
+          <p className="max-w-md text-[13px] text-muted-foreground">{error}</p>
         </div>
-      </div>
+      </>
     );
   }
 
-  if (loading) {
+  if (loading || !data) {
     return (
-      <div className="space-y-8 animate-in fade-in-0 duration-200">
-        <PageHeader
-          title="Executive Dashboard"
-          description="Welcome back, here's what's happening today."
-          icon={<LayoutDashboard className="h-6 w-6 text-primary" />}
-        />
-        {/* KPI skeleton */}
-        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
-              <div className="flex items-start justify-between">
-                <SkeletonBlock className="h-11 w-11 rounded-xl" />
-                <SkeletonBlock className="h-4 w-20" />
-              </div>
-              <div className="space-y-2">
-                <SkeletonBlock className="h-4 w-24" />
-                <SkeletonBlock className="h-8 w-32" />
-              </div>
-            </div>
-          ))}
+      <>
+        {header}
+        <div className="grid grid-cols-1 gap-4 xs:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-[132px]" />)}
         </div>
-        {/* Revenue + tables skeleton */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
-            <SkeletonBlock className="h-6 w-40" />
-            <div className="grid grid-cols-2 gap-4 mt-4">
-              {[1, 2, 3, 4].map((i) => (
-                <SkeletonBlock key={i} className="h-20 rounded-xl" />
-              ))}
-            </div>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
-            <SkeletonBlock className="h-6 w-36" />
-            {[1, 2, 3].map((i) => (
-              <SkeletonBlock key={i} className="h-12 w-full rounded-lg" />
-            ))}
-          </div>
+        <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
+          <Skeleton className="h-64 xl:col-span-2" />
+          <Skeleton className="h-64" />
         </div>
-        {/* Table skeletons */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {[1, 2].map((i) => (
-            <div key={i} className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
-              <SkeletonBlock className="h-6 w-36" />
-              {[1, 2, 3].map((j) => (
-                <SkeletonBlock key={j} className="h-10 w-full rounded-lg" />
-              ))}
-            </div>
-          ))}
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <Skeleton className="h-72" />
+          <Skeleton className="h-72" />
         </div>
-      </div>
+      </>
     );
   }
+
+  const maxFinancial = Math.max(data.revenue.total, data.revenue.expenses, Math.abs(data.revenue.profit), data.revenue.pending, 1);
 
   return (
-    <div className="space-y-8 animate-in fade-in-0 duration-200">
-      <PageHeader
-        title="Executive Dashboard"
-        description="Welcome back, here's what's happening today."
-        icon={<LayoutDashboard className="h-6 w-6 text-primary" />}
-        actions={
-          <button className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 cursor-pointer flex items-center gap-2">
-            <ArrowUpRight className="h-4 w-4" />
-            Export Report
-          </button>
-        }
-      />
+    <>
+      {header}
 
-      {/* KPI Grid */}
-      <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 xs:grid-cols-2 xl:grid-cols-4">
+        <KPICard label="Total revenue" value={formatCurrency(data.revenue.total)} icon={<DollarSign className="h-4 w-4" />} color="primary" />
         <KPICard
-          label="Total Revenue"
-          value={formatCurrency(data!.revenue.total)}
-          icon={<DollarSign className="h-5 w-5" />}
-          color="primary"
-        />
-        <KPICard
-          label="Active Customers"
-          value={formatNumber(data!.customers.total)}
-          change={`${data!.customers.new_this_month} new this month`}
+          label="Customers"
+          value={formatNumber(data.customers.total)}
+          change={`${formatNumber(data.customers.new_this_month)} new this month`}
           changeType="up"
-          icon={<Users className="h-5 w-5" />}
+          icon={<Users className="h-4 w-4" />}
           color="success"
         />
         <KPICard
-          label="Pending Orders"
-          value={formatNumber(data!.orders.pending)}
-          change={`${data!.orders.total} total`}
-          changeType="neutral"
-          icon={<ShoppingCart className="h-5 w-5" />}
+          label="Pending orders"
+          value={formatNumber(data.orders.pending)}
+          change={`${formatNumber(data.orders.total)} total orders`}
+          icon={<ShoppingCart className="h-4 w-4" />}
           color="warning"
         />
-        <KPICard
-          label="Open Tickets"
-          value={formatNumber(data!.tickets.open)}
-          icon={<AlertCircle className="h-5 w-5" />}
-          color="danger"
-        />
+        <KPICard label="Open tickets" value={formatNumber(data.tickets.open)} icon={<AlertCircle className="h-4 w-4" />} color="danger" />
       </div>
 
-      {/* Revenue Overview + Quick Stats */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="text-lg font-semibold mb-6">Revenue Overview</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-primary/5 border border-primary/10">
-              <p className="text-sm text-muted-foreground mb-1">Total Revenue</p>
-              <p className="text-xl font-bold text-primary">{formatCurrency(data!.revenue.total)}</p>
-            </div>
-            <div className="p-4 rounded-xl bg-danger/5 border border-danger/10">
-              <p className="text-sm text-muted-foreground mb-1">Total Expenses</p>
-              <p className="text-xl font-bold text-danger">{formatCurrency(data!.revenue.expenses)}</p>
-            </div>
-            <div className={`p-4 rounded-xl border ${data!.revenue.profit >= 0 ? "bg-success/5 border-success/10" : "bg-danger/5 border-danger/10"}`}>
-              <p className="text-sm text-muted-foreground mb-1">Net Profit</p>
-              <p className={`text-xl font-bold ${data!.revenue.profit >= 0 ? "text-success" : "text-danger"}`}>
-                {formatCurrency(data!.revenue.profit)}
-              </p>
-            </div>
-            <div className="p-4 rounded-xl bg-warning/5 border border-warning/10">
-              <p className="text-sm text-muted-foreground mb-1">Pending Payments</p>
-              <p className="text-xl font-bold text-warning">{formatCurrency(data!.revenue.pending)}</p>
-            </div>
+      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <section className="panel p-6 xl:col-span-2">
+          <div className="mb-5 flex items-baseline justify-between gap-4">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Financial position</h2>
+            <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">All time</span>
           </div>
-        </div>
+          <div className="divide-y divide-border">
+            <FinancialBar label="Revenue" value={data.revenue.total} max={maxFinancial} tone="bg-primary" />
+            <FinancialBar label="Expenses" value={data.revenue.expenses} max={maxFinancial} tone="bg-accent" />
+            <FinancialBar label="Net profit" value={data.revenue.profit} max={maxFinancial} tone={data.revenue.profit >= 0 ? "bg-success" : "bg-danger"} />
+            <FinancialBar label="Awaiting payment" value={data.revenue.pending} max={maxFinancial} tone="bg-warning" />
+          </div>
+        </section>
 
-        {/* Quick Stats */}
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="text-lg font-semibold mb-6">Quick Stats</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <span className="text-sm text-muted-foreground">POS Today</span>
-              <span className="text-sm font-semibold">{formatCurrency(data!.pos_today)}</span>
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <span className="text-sm text-muted-foreground">Active Leads</span>
-              <span className="text-sm font-semibold">{formatNumber(data!.leads.active)} / {formatNumber(data!.leads.total)}</span>
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <span className="text-sm text-muted-foreground">Deals Won</span>
-              <span className="text-sm font-semibold">{formatNumber(data!.deals.won)} / {formatNumber(data!.deals.total)}</span>
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <span className="text-sm text-muted-foreground">Employees</span>
-              <span className="text-sm font-semibold">{formatNumber(data!.employees)}</span>
-            </div>
-          </div>
-        </div>
+        <section className="panel p-6">
+          <h2 className="mb-5 text-[15px] font-semibold tracking-[-0.01em]">Today at a glance</h2>
+          <dl className="divide-y divide-border">
+            {[
+              ["Point of sale", formatCurrency(data.pos_today)],
+              ["Active leads", `${formatNumber(data.leads.active)} of ${formatNumber(data.leads.total)}`],
+              ["Deals won", `${formatNumber(data.deals.won)} of ${formatNumber(data.deals.total)}`],
+              ["Employees", formatNumber(data.employees)],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-[12px] text-muted-foreground">{label}</dt>
+                <dd className="num text-[13px] font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link href="/reports" className="mt-4 inline-flex items-center gap-1.5 text-[12px] font-medium text-primary hover:text-primary-hover">
+            All reports <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </section>
       </div>
 
-      {/* Recent Invoices + Recent Orders */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Invoices */}
-        <div className="rounded-2xl border border-border bg-card shadow-sm">
-          <div className="flex items-center gap-2 p-6 pb-0">
-            <Receipt className="h-5 w-5 text-muted-foreground" />
-            <h3 className="text-lg font-semibold">Recent Invoices</h3>
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <section className="panel overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-6 pb-4 pt-5">
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
+              <Receipt className="h-4 w-4 text-muted-foreground" /> Recent invoices
+            </h2>
+            <Link href="/finance/invoices" aria-label="View all invoices" className="btn btn-ghost h-8 w-8 px-0">
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
           </div>
-          <div className="overflow-x-auto mt-4">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left font-medium text-muted-foreground px-6 py-3">Invoice</th>
-                  <th className="text-right font-medium text-muted-foreground px-6 py-3">Amount</th>
-                  <th className="text-center font-medium text-muted-foreground px-6 py-3">Status</th>
-                  <th className="text-right font-medium text-muted-foreground px-6 py-3">Date</th>
+          <table className="data-table">
+            <thead>
+              <tr><th>Invoice</th><th className="num text-right">Amount</th><th>Status</th><th className="num text-right">Date</th></tr>
+            </thead>
+            <tbody>
+              {data.recent_invoices.map((inv) => (
+                <tr key={inv.id}>
+                  <td className="font-medium">{inv.invoice_number}</td>
+                  <td className="num text-right font-medium">{formatCurrency(inv.total)}</td>
+                  <td><span className={`badge ${statusClass(inv.status)}`}>{inv.status}</span></td>
+                  <td className="num text-right text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {data!.recent_invoices.map((inv) => (
-                  <tr key={inv.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                    <td className="px-6 py-3 font-medium">{inv.invoice_number}</td>
-                    <td className="px-6 py-3 text-right font-mono">{formatCurrency(inv.total)}</td>
-                    <td className="px-6 py-3 text-center">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${statusBadge(inv.status)}`}>
-                        {inv.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3 text-right text-muted-foreground">
-                      {new Date(inv.created_at).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-                {data!.recent_invoices.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">No recent invoices</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              ))}
+              {data.recent_invoices.length === 0 && (
+                <tr><td colSpan={4} className="py-10 text-center text-muted-foreground">No invoices recorded yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </section>
 
-        {/* Recent Orders */}
-        <div className="rounded-2xl border border-border bg-card shadow-sm">
-          <div className="flex items-center gap-2 p-6 pb-0">
-            <Package className="h-5 w-5 text-muted-foreground" />
-            <h3 className="text-lg font-semibold">Recent Orders</h3>
+        <section className="panel overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-6 pb-4 pt-5">
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
+              <Package className="h-4 w-4 text-muted-foreground" /> Recent orders
+            </h2>
+            <Link href="/sales/orders" aria-label="View all orders" className="btn btn-ghost h-8 w-8 px-0">
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
           </div>
-          <div className="overflow-x-auto mt-4">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left font-medium text-muted-foreground px-6 py-3">Order</th>
-                  <th className="text-right font-medium text-muted-foreground px-6 py-3">Total</th>
-                  <th className="text-center font-medium text-muted-foreground px-6 py-3">Status</th>
-                  <th className="text-right font-medium text-muted-foreground px-6 py-3">Date</th>
+          <table className="data-table">
+            <thead>
+              <tr><th>Order</th><th className="num text-right">Total</th><th>Status</th><th className="num text-right">Date</th></tr>
+            </thead>
+            <tbody>
+              {data.recent_orders.map((ord) => (
+                <tr key={ord.id}>
+                  <td className="font-medium">{ord.order_number}</td>
+                  <td className="num text-right font-medium">{formatCurrency(ord.total)}</td>
+                  <td><span className={`badge ${statusClass(ord.status)}`}>{ord.status}</span></td>
+                  <td className="num text-right text-muted-foreground">{new Date(ord.created_at).toLocaleDateString()}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {data!.recent_orders.map((ord) => (
-                  <tr key={ord.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
-                    <td className="px-6 py-3 font-medium">{ord.order_number}</td>
-                    <td className="px-6 py-3 text-right font-mono">{formatCurrency(ord.total)}</td>
-                    <td className="px-6 py-3 text-center">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${statusBadge(ord.status)}`}>
-                        {ord.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3 text-right text-muted-foreground">
-                      {new Date(ord.created_at).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-                {data!.recent_orders.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">No recent orders</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              ))}
+              {data.recent_orders.length === 0 && (
+                <tr><td colSpan={4} className="py-10 text-center text-muted-foreground">No orders recorded yet.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </section>
       </div>
-    </div>
+    </>
   );
 }

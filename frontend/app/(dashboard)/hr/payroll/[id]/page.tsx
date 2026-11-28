@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   DollarSign,
@@ -80,7 +81,7 @@ export default function PayslipDetailPage() {
     if (!id) return;
     setDownloading(true);
     try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1";
       const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE}/hr/payroll-actions/${id}/payslip-pdf`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -105,10 +106,7 @@ export default function PayslipDetailPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="rounded-2xl border border-border bg-card p-12 text-center">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm text-muted-foreground mt-3">Loading payslip...</p>
-        </div>
+        <LoadingSkeleton variant="detail" />
       </div>
     );
   }

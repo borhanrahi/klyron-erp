@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Users,
   Search,
@@ -290,7 +291,7 @@ export default function EmployeeDirectoryPage() {
               {loading ? (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-muted-foreground text-sm">
-                    Loading employees...
+                    <LoadingSkeleton variant="inline" />
                   </td>
                 </tr>
               ) : employees.length === 0 ? (

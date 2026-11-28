@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Receipt,
   ArrowLeft,
@@ -14,7 +15,6 @@ import {
   Calendar,
   FileText,
   Hash,
-  Loader2,
 } from "lucide-react";
 
 const STATUS_VARIANT: Record<string, "success" | "warning" | "danger" | "info" | "primary" | "muted"> = {
@@ -61,7 +61,7 @@ export default function DebitNoteDetailPage() {
     } catch { alert("Failed to delete"); }
   }
 
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingSkeleton variant="detail" />;
   if (error || !note) return <div className="text-center py-20 text-danger">{error || "Debit note not found"}</div>;
 
   const statusLabel = note.status.charAt(0).toUpperCase() + note.status.slice(1);

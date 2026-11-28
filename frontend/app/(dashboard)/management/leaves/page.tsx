@@ -5,6 +5,7 @@ import { apiGet, apiPut } from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { CalendarCheck, CheckCircle2, XCircle, Search } from "lucide-react";
 
 interface Leave {
@@ -104,9 +105,7 @@ export default function LeaveApprovals() {
       {/* Leave List */}
       <div className="rounded-xl bg-card border border-border">
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full" />
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : leaves.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
             <CalendarCheck className="h-10 w-10 mx-auto mb-3 text-muted-foreground/50" />

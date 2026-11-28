@@ -19,6 +19,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { useRouter } from "next/navigation";
 import { apiGet, apiPut, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 
 interface OrderItem {
   id: number;
@@ -142,10 +143,7 @@ export default function SalesOrderDetailPage({ params }: { params: Promise<{ id:
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <span className="ml-2 text-sm text-muted-foreground">Loading order...</span>
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 

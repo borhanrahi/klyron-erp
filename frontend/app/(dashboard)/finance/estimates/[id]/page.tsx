@@ -6,13 +6,13 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   FileText,
   ArrowLeft,
   DollarSign,
   Calendar,
   Hash,
-  Loader2,
   Trash2,
 } from "lucide-react";
 
@@ -63,7 +63,7 @@ export default function EstimateDetailPage() {
     } catch { alert("Failed to delete"); }
   }
 
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingSkeleton variant="detail" />;
   if (error || !estimate) return <div className="text-center py-20 text-danger">{error || "Estimate not found"}</div>;
 
   const statusLabel = estimate.status.charAt(0).toUpperCase() + estimate.status.slice(1);

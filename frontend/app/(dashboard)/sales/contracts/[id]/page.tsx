@@ -20,6 +20,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { useRouter, useParams } from "next/navigation";
 import { apiGet, apiPut, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 
 interface Contract {
   id: number;
@@ -153,9 +154,7 @@ export default function ContractDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 

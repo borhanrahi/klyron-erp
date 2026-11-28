@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Truck,
@@ -12,7 +13,6 @@ import {
   Package,
   MessageSquare,
   ArrowRight,
-  Loader2,
   Plus,
 } from "lucide-react";
 
@@ -166,9 +166,7 @@ export default function ProcurementPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 
@@ -177,7 +175,7 @@ export default function ProcurementPage() {
       <PageHeader
         title="Procurement"
         description="Manage your procurement operations, suppliers, and purchase orders"
-        breadcrumbs={[{ label: "Dashboard", href: "/" }, { label: "Procurement" }]}
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Procurement" }]}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

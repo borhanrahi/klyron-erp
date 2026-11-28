@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Calendar,
@@ -151,7 +152,7 @@ export default function LeavesPage() {
             <tbody className="divide-y divide-border/50">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-muted-foreground text-sm">Loading leave requests...</td>
+                  <td colSpan={7} className="py-8 text-center text-muted-foreground text-sm"><LoadingSkeleton variant="inline" /></td>
                 </tr>
               ) : filteredLeaves.length === 0 ? (
                 <tr>

@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { apiGet } from "@/lib/api";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Activity,
   UserPlus,
@@ -10,7 +11,6 @@ import {
   Settings,
   AlertCircle,
   Clock,
-  Loader2,
   AlertTriangle,
 } from "lucide-react";
 
@@ -110,10 +110,7 @@ export default function ActivityFeedPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin mr-2" />
-        Loading activity...
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 

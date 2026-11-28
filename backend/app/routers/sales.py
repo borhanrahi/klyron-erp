@@ -1338,7 +1338,9 @@ async def get_sales_order(
     current_user: User = Depends(require_company),
 ):
     result = await db.execute(
-        select(SalesOrder).where(
+        select(SalesOrder)
+        .options(selectinload(SalesOrder.items))
+        .where(
             SalesOrder.id == order_id,
             SalesOrder.company_id == current_user.company_id,
             SalesOrder.deleted_at.is_(None),
@@ -1347,11 +1349,6 @@ async def get_sales_order(
     order = result.scalar_one_or_none()
     if not order:
         raise HTTPException(status_code=404, detail="Sales order not found")
-
-    items_result = await db.execute(
-        select(SalesOrderItem).where(SalesOrderItem.sales_order_id == order.id)
-    )
-    order.items = items_result.scalars().all()
 
     return ResponseModel(data=SalesOrderResponse.model_validate(order))
 

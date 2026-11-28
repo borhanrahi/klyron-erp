@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Receipt,
   ArrowLeft,
@@ -17,7 +18,6 @@ import {
   Trash2,
   FileText,
   Hash,
-  Loader2,
 } from "lucide-react";
 
 function fmt(n: number) {
@@ -69,9 +69,7 @@ export default function ExpenseDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 

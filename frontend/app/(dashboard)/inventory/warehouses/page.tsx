@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Warehouse,
@@ -20,7 +21,6 @@ import {
   MapPin,
   Users,
   Package,
-  Loader2,
 } from "lucide-react";
 
 interface ApiWarehouse {
@@ -93,9 +93,7 @@ export default function WarehousesPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin h-8 w-8 text-primary" />
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 

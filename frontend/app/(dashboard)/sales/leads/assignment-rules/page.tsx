@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   UserCheck,
   Plus,
@@ -314,9 +315,7 @@ export default function AssignmentRulesPage() {
       />
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        </div>
+        <LoadingSkeleton variant="table" />
       ) : (
         <div className="space-y-4">
           {/* Create Rule Form */}

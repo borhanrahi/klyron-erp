@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import { GraduationCap, CheckCircle, Clock, Award } from "lucide-react";
 
@@ -28,7 +29,7 @@ export default function ESSTrainingPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading trainings...</div>;
+  if (loading) return <LoadingSkeleton variant="page" />;
 
   const completed = trainings.filter((t) => t.status === "completed").length;
   const inProgress = trainings.filter((t) => t.status === "in_progress" || t.status === "enrolled").length;

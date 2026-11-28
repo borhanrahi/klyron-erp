@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   MessageSquare,
   ArrowLeft,
@@ -16,7 +17,6 @@ import {
   Globe,
   FileText,
   ExternalLink,
-  Loader2,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -167,9 +167,7 @@ export default function InquiryDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   HandCoins,
@@ -128,10 +129,7 @@ export default function LoansPage() {
             <tbody className="divide-y divide-border/50">
               {loading ? (
                 <tr><td colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
-                  <div className="flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                    Loading loans...
-                  </div>
+                  <LoadingSkeleton variant="inline" />
                 </td></tr>
               ) : loans.length === 0 ? (
                 <tr><td colSpan={7} className="py-12 text-center text-muted-foreground text-sm">No loans found.</td></tr>

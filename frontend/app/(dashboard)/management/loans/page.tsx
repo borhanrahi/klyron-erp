@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiGet, apiPut } from "@/lib/api";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { HandCoins, CheckCircle2, XCircle, Search } from "lucide-react";
 
 interface Loan {
@@ -100,9 +101,7 @@ export default function LoanApprovals() {
       {/* Loan List */}
       <div className="rounded-xl bg-card border border-border">
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin h-6 w-6 border-2 border-primary border-t-transparent rounded-full" />
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : loans.length === 0 ? (
           <div className="text-center py-12 text-muted-foreground">
             <HandCoins className="h-10 w-10 mx-auto mb-3 text-muted-foreground/50" />

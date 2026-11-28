@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Search,
   Plus,
@@ -105,9 +106,7 @@ export default function SuppliersPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 
@@ -117,7 +116,7 @@ export default function SuppliersPage() {
         title="Suppliers"
         description="Manage your supplier directory and relationships"
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Suppliers" },
         ]}

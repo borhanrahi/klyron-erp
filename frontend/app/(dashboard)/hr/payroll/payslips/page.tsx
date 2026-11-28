@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   FileText,
@@ -148,10 +149,7 @@ export default function PayslipsPage() {
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      Loading payslips...
-                    </div>
+                    <LoadingSkeleton variant="inline" />
                   </td>
                 </tr>
               ) : payrolls.length === 0 ? (

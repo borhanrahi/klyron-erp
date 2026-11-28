@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api";
 import {
   GitBranch,
@@ -377,9 +378,7 @@ export default function WorkflowsPage() {
           <h3 className="text-sm font-semibold">Configured Workflows</h3>
         </div>
         {loading ? (
-          <div className="py-12 flex items-center justify-center text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading...
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : workflows.length === 0 ? (
           <div className="py-12 text-center">
             <GitBranch className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />

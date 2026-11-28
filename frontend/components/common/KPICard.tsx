@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
 interface KPICardProps {
   label: string;
@@ -17,39 +17,22 @@ export function KPICard({
   change,
   changeType = "neutral",
   icon,
-  color = "primary",
 }: KPICardProps) {
-  const colorMap = {
-    primary: "bg-primary/10 text-primary",
-    success: "bg-success/10 text-success",
-    warning: "bg-warning/10 text-warning",
-    accent: "bg-accent/10 text-accent",
-    danger: "bg-danger/10 text-danger",
-  };
-
-  const changeColor = {
-    up: "text-success",
-    down: "text-danger",
-    neutral: "text-muted-foreground",
-  };
-
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-sm transition-all hover:shadow-md group">
-      <div className="flex items-start justify-between mb-4">
-        <div className={`p-3 rounded-xl ${colorMap[color]}`}>
-          {icon}
-        </div>
-        {change && (
-          <span className={`text-xs font-semibold ${changeColor[changeType]}`}>
-            {changeType === "up" && "↑"}
-            {changeType === "down" && "↓"}
-            {change}
-          </span>
-        )}
+    <div className="panel group flex min-h-[132px] flex-col justify-between p-5 transition-colors hover:border-primary/30">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
+        <span className="shrink-0 text-muted-foreground/60 transition-colors group-hover:text-primary">{icon}</span>
       </div>
-      <div>
-        <p className="text-sm text-muted-foreground mb-1">{label}</p>
-        <p className="text-2xl lg:text-3xl font-bold tracking-tight">{value}</p>
+      <div className="mt-4">
+        <p className="num text-[28px] font-bold leading-none tracking-[-0.04em] text-foreground lg:text-[32px]">{value}</p>
+        {change && (
+          <p className={`mt-2 text-[11px] font-medium ${
+            changeType === "up" ? "text-success" : changeType === "down" ? "text-danger" : "text-muted-foreground"
+          }`}>
+            {changeType === "up" ? "↑ " : changeType === "down" ? "↓ " : ""}{change}
+          </p>
+        )}
       </div>
     </div>
   );

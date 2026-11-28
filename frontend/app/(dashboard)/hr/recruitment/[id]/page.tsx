@@ -6,6 +6,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfirmModal, useConfirm } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPut, apiPost, apiDelete } from "@/lib/api";
 import {
   User,
@@ -181,7 +182,7 @@ export default function CandidateDetailPage() {
     try { await apiPut(`/hr/candidates/${id}`, { notes: notesDraft }); setEditingNotes(false); await fetchData(); } catch {} finally { setSavingNotes(false); }
   };
 
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingSkeleton variant="detail" />;
   if (error || !candidate) return <div className="text-center py-20 text-muted-foreground">{error || "Candidate not found"}</div>;
 
   return (

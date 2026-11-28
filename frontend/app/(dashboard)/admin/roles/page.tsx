@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiDelete } from "@/lib/api";
 import {
   Shield,
@@ -149,7 +150,7 @@ export default function RolesPage() {
       {/* Roles Table */}
       <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
         {loading ? (
-          <div className="py-12 text-center text-muted-foreground text-sm">Loading roles...</div>
+          <LoadingSkeleton variant="table" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   ChartNetwork,
@@ -219,10 +220,7 @@ export default function OrgChartPage() {
         {/* Org Tree */}
         <div className="p-6">
           {loading ? (
-            <div className="py-16 text-center">
-              <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-              <p className="text-sm text-muted-foreground">Loading organization chart...</p>
-            </div>
+            <LoadingSkeleton variant="cards" />
           ) : error ? (
             <div className="py-16 text-center">
               <ChartNetwork className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />

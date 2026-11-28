@@ -72,7 +72,7 @@ export default function NewSupplierPage() {
         title="Add New Supplier"
         description="Create a new supplier record"
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Suppliers", href: "/procurement/suppliers" },
           { label: "New Supplier" },

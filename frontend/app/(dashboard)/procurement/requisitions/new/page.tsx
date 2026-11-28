@@ -76,7 +76,7 @@ export default function NewRequisitionPage() {
         title="New Purchase Requisition"
         description="Create a new purchase request for approval"
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Requisitions", href: "/procurement/requisitions" },
           { label: "New Requisition" },

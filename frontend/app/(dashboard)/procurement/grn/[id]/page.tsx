@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
-import { Package, ArrowLeft, Loader2, Calendar, Hash, MapPin, FileText } from "lucide-react";
+import { Package, ArrowLeft, Calendar, Hash, MapPin, FileText } from "lucide-react";
 
 function fmtDate(s?: string | null) {
   if (!s) return "—";
@@ -53,7 +54,7 @@ export default function GRNDetailPage() {
       .finally(() => setLoading(false));
   }, [params.id]);
 
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingSkeleton variant="detail" />;
   if (error || !grn) return <div className="text-center py-20 text-danger">{error || "GRN not found"}</div>;
 
   const items = grn.items || [];

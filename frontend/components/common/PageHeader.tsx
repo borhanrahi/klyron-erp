@@ -1,7 +1,7 @@
 "use client";
 
-import { ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
+import Link from "next/link";
 
 interface PageHeaderProps {
   title: string;
@@ -19,40 +19,36 @@ export function PageHeader({
   icon,
 }: PageHeaderProps) {
   return (
-    <div className="mb-8">
+    <header className="mb-7">
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+        <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {breadcrumbs.map((crumb, i) => (
-            <div key={i} className="flex items-center gap-2">
-              {i > 0 && <ChevronRight className="h-3 w-3" />}
+            <span key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">
+              {i > 0 && <span aria-hidden="true" className="text-border">/</span>}
               {crumb.href ? (
-                <a href={crumb.href} className="hover:text-foreground transition-colors">
+                <Link href={crumb.href} className="transition-colors hover:text-foreground">
                   {crumb.label}
-                </a>
+                </Link>
               ) : (
-                <span>{crumb.label}</span>
+                <span className="text-foreground">{crumb.label}</span>
               )}
-            </div>
+            </span>
           ))}
-        </div>
+        </nav>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          {icon && (
-            <div className="p-2 bg-primary/10 rounded-xl">
-              {icon}
-            </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2.5 text-[26px] font-bold leading-tight tracking-[-0.03em] text-foreground lg:text-[30px]">
+            {icon && <span className="shrink-0 text-muted-foreground">{icon}</span>}
+            {title}
+          </h1>
+          {description && (
+            <p className="mt-1.5 max-w-[68ch] text-[13px] text-muted-foreground">{description}</p>
           )}
-          <div>
-            <h1 className="text-2xl lg:text-3xl font-bold tracking-tight">{title}</h1>
-            {description && (
-              <p className="text-sm text-muted-foreground mt-1">{description}</p>
-            )}
-          </div>
         </div>
-        {actions && <div className="flex items-center gap-3">{actions}</div>}
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
-    </div>
+    </header>
   );
 }

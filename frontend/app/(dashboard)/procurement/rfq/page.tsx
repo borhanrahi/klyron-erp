@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
-import { FileText, Search, Plus, Eye, Trash2, Loader2 } from "lucide-react";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { FileText, Search, Plus, Eye, Trash2 } from "lucide-react";
 
 function fmt(n: number) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n); }
 function fmtDate(s?: string | null) { if (!s) return "—"; return new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
@@ -123,7 +124,7 @@ export default function RFQListPage() {
 
         <div className="overflow-x-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin mr-2" /> Loading RFQs...</div>
+            <LoadingSkeleton variant="table" />
           ) : error ? (
             <div className="flex items-center justify-center py-12 text-danger">{error}</div>
           ) : (

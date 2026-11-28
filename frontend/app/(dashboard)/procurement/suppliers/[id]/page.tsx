@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Building2,
@@ -18,7 +19,6 @@ import {
   Edit,
   ExternalLink,
   ArrowLeft,
-  Loader2,
 } from "lucide-react";
 
 interface SupplierData {
@@ -127,9 +127,7 @@ export default function SupplierProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 
@@ -140,7 +138,7 @@ export default function SupplierProfilePage() {
           title="Supplier Not Found"
           description="The supplier you are looking for does not exist"
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
+            { label: "Dashboard", href: "/dashboard" },
             { label: "Procurement", href: "/procurement" },
             { label: "Suppliers", href: "/procurement/suppliers" },
             { label: "Not Found" },
@@ -178,7 +176,7 @@ export default function SupplierProfilePage() {
         title={supplier.name}
         description={`${supplier.code} · ${supplier.category}`}
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Suppliers", href: "/procurement/suppliers" },
           { label: supplier.name },

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiPut, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   ArrowLeft,
   Mail,
@@ -17,7 +18,6 @@ import {
   Check,
   X,
   Trash2,
-  Loader2,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -132,9 +132,7 @@ export default function InquiryDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 

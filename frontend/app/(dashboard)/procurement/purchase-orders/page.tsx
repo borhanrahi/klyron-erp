@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Search,
   Plus,
@@ -86,9 +87,7 @@ export default function PurchaseOrdersPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 
@@ -98,7 +97,7 @@ export default function PurchaseOrdersPage() {
         title="Purchase Orders"
         description="Track and manage all purchase orders"
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Purchase Orders" },
         ]}

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Briefcase,
@@ -12,7 +13,6 @@ import {
   MapPin,
   Clock,
   Users,
-  Loader2,
   CalendarCheck,
   FileText,
 } from "lucide-react";
@@ -159,9 +159,7 @@ export default function RecruitmentPage() {
 
       {/* Kanban Board */}
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        </div>
+        <LoadingSkeleton variant="cards" />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           {stageOrder.map((stage) => (

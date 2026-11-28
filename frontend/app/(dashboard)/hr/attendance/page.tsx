@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Clock,
   Search,
   ChevronLeft,
   ChevronRight,
-  Loader2,
 } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 
@@ -151,8 +151,7 @@ export default function AttendancePage() {
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-muted-foreground text-sm">
-                    <Loader2 className="h-4 w-4 animate-spin inline-block mr-2" />
-                    Loading attendance...
+                    <LoadingSkeleton variant="inline" />
                   </td>
                 </tr>
               ) : records.length === 0 ? (

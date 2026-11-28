@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   ShoppingCart,
@@ -15,7 +16,6 @@ import {
   X,
   ScanBarcode,
   Receipt,
-  Loader2,
 } from "lucide-react";
 
 interface ApiProduct {
@@ -183,10 +183,7 @@ export default function POSTerminalPage() {
 
           {/* Loading State */}
           {loading && (
-            <div className="flex items-center justify-center py-20 text-muted-foreground">
-              <Loader2 className="h-6 w-6 animate-spin mr-2" />
-              <span className="text-sm">Loading products...</span>
-            </div>
+            <LoadingSkeleton variant="table" />
           )}
 
           {/* Error State */}

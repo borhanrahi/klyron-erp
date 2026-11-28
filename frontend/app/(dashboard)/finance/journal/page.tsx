@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
-import { BookOpen, Search, Filter, Plus, Eye, Loader2 } from "lucide-react";
+import { BookOpen, Search, Filter, Plus, Eye } from "lucide-react";
 
 function fmt(n: number) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n); }
 function fmtDate(s?: string | null) { if (!s) return "—"; return new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
@@ -53,7 +54,7 @@ export default function JournalEntriesPage() {
         description="Record and manage manual journal entries and adjustments."
         icon={<BookOpen className="h-6 w-6 text-primary" />}
         actions={
-          <button onClick={() => router.push("/finance/transactions")} className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 cursor-pointer flex items-center gap-2">
+          <button onClick={() => router.push("/finance/journal")} className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 cursor-pointer flex items-center gap-2">
             <Plus className="h-4 w-4" /> New Entry
           </button>
         }
@@ -101,7 +102,7 @@ export default function JournalEntriesPage() {
 
         <div className="overflow-x-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="h-6 w-6 animate-spin mr-2" /> Loading entries...</div>
+            <LoadingSkeleton variant="table" />
           ) : error ? (
             <div className="flex items-center justify-center py-12 text-danger">{error}</div>
           ) : (

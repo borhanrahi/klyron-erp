@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost } from "@/lib/api";
 import { ClipboardList, Plus, Clock, CheckCircle, XCircle } from "lucide-react";
 
@@ -48,7 +49,7 @@ export default function ESSRequestsPage() {
     }
   };
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading requests...</div>;
+  if (loading) return <LoadingSkeleton variant="page" />;
 
   return (
     <div className="space-y-6 animate-in fade-in-0 duration-200">

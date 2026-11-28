@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Save,
@@ -71,9 +72,7 @@ export default function RequisitionDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 
@@ -83,7 +82,7 @@ export default function RequisitionDetailPage() {
         <PageHeader
           title="Requisition Not Found"
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
+            { label: "Dashboard", href: "/dashboard" },
             { label: "Procurement", href: "/procurement" },
             { label: "Requisitions", href: "/procurement/requisitions" },
             { label: "Not Found" },
@@ -118,7 +117,7 @@ export default function RequisitionDetailPage() {
         title={requisition.pr_number}
         description={requisition.notes || "Purchase Requisition"}
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Requisitions", href: "/procurement/requisitions" },
           { label: requisition.pr_number },

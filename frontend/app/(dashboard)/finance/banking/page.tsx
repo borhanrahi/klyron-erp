@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Landmark,
@@ -19,7 +20,6 @@ import {
   ArrowDownRight,
   CreditCard,
   Building2,
-  Loader2,
 } from "lucide-react";
 
 function formatCurrency(amount: number): string {
@@ -153,10 +153,7 @@ export default function BankingPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          Loading banking data...
-        </div>
+        <LoadingSkeleton variant="table" />
       ) : error ? (
         <div className="flex items-center justify-center py-12 text-danger">
           {error}

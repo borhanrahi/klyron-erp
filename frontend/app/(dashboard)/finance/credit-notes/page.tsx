@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   CreditCard,
@@ -15,7 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpDown,
-  Loader2,
 } from "lucide-react";
 
 const STATUS_VARIANT_MAP: Record<string, "success" | "warning" | "danger" | "info" | "primary" | "muted"> = {
@@ -166,10 +166,7 @@ export default function CreditNotesPage() {
 
         <div className="overflow-x-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-12 text-muted-foreground">
-              <Loader2 className="h-6 w-6 animate-spin mr-2" />
-              Loading credit notes...
-            </div>
+            <LoadingSkeleton variant="table" />
           ) : error ? (
             <div className="flex items-center justify-center py-12 text-danger">
               {error}

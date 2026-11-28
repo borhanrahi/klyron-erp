@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   ArrowLeft,
@@ -63,9 +64,7 @@ export default function PurchaseOrderDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 
@@ -75,7 +74,7 @@ export default function PurchaseOrderDetailPage() {
         <PageHeader
           title="Purchase Order"
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
+            { label: "Dashboard", href: "/dashboard" },
             { label: "Procurement", href: "/procurement" },
             { label: "Purchase Orders", href: "/procurement/purchase-orders" },
             { label: "Not Found" },
@@ -108,7 +107,7 @@ export default function PurchaseOrderDetailPage() {
         title={po.po_number}
         description={`PO #${po.po_number}`}
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Purchase Orders", href: "/procurement/purchase-orders" },
           { label: po.po_number },

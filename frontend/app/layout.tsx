@@ -1,14 +1,31 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+const plex = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex",
+  display: "swap",
+});
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1").replace(/\/api\/v1\/?$/, "");
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-mono",
+  display: "swap",
+});
+
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1").replace(/\/api\/v1\/?$/, "");
 
 export const metadata: Metadata = {
-  title: "Klyron ERP",
-  description: "Enterprise Resource Planning System",
+  title: {
+    default: "Klyron ERP",
+    template: "%s · Klyron ERP",
+  },
+  description: "One workspace for finance, sales, inventory, HR and operations.",
+  applicationName: "Klyron ERP",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
@@ -17,22 +34,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${plex.variable} ${plexMono.variable}`} suppressHydrationWarning>
       <head>
-        {/* Instant wake: fires during HTML parse, before any JS bundle loads */}
+        <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0b1322" media="(prefers-color-scheme: dark)" />
         <link rel="preconnect" href={API_BASE} />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{fetch(${JSON.stringify(API_BASE + "/health")},{keepalive:true}).catch(function(){})}catch(e){}`,
-          }}
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){var t=null;try{t=localStorage.getItem("klyron-theme")}catch(e){}if(t==="dark"){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}})()`,
+            __html: `(function(){var t=null,a=null;try{t=localStorage.getItem("klyron-theme");a=localStorage.getItem("klyron-accent")}catch(e){}document.documentElement.classList.toggle("dark",t==="dark");if(a&&/^#[0-9a-f]{6}$/i.test(a)){var r=document.documentElement.style;r.setProperty("--color-primary",t==="dark"?"color-mix(in srgb, "+a+" 58%, white)":a);r.setProperty("--color-ring",t==="dark"?"color-mix(in srgb, "+a+" 58%, white)":a)}})()`,
           }}
         />
       </head>
-      <body className={inter.className} suppressHydrationWarning>
+      <body suppressHydrationWarning>
         {children}
       </body>
     </html>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   BarChart3,
@@ -13,7 +14,6 @@ import {
   CreditCard,
   Wallet,
   Smartphone,
-  Loader2,
 } from "lucide-react";
 
 interface Summary {
@@ -97,9 +97,7 @@ export default function POSReportsPage() {
           ]}
           icon={<BarChart3 className="h-6 w-6 text-primary" />}
         />
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <LoadingSkeleton variant="page" />
       </div>
     );
   }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPut } from "@/lib/api";
 import {
   Users,
@@ -17,7 +18,6 @@ import {
   ChevronRight,
   AlertCircle,
   Check,
-  Loader2,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -195,9 +195,7 @@ export default function UsersPage() {
       {/* Users Table */}
       <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
         {loading ? (
-          <div className="py-12 flex items-center justify-center text-muted-foreground text-sm">
-            <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading users...
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
@@ -244,7 +242,7 @@ export default function UsersPage() {
                         ))}
                       </select>
                       {assigningRole?.userId === user.id && (
-                        <Loader2 className="h-3 w-3 animate-spin ml-1 inline" />
+                        <LoadingSkeleton variant="inline" />
                       )}
                     </td>
                     <td className="py-3 px-4 hidden md:table-cell">

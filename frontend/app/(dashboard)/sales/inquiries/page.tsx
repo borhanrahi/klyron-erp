@@ -10,7 +10,6 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  Loader2,
   MessageSquare,
   Phone,
   Mail,
@@ -18,6 +17,7 @@ import {
 import Link from "next/link";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 
 interface Inquiry {
   id: string;
@@ -193,10 +193,7 @@ export default function InquiriesListPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <span className="ml-2 text-sm text-muted-foreground">Loading inquiries...</span>
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : inquiries.length === 0 ? (
           <div className="py-20 text-center text-muted-foreground text-sm">No inquiries found</div>
         ) : (

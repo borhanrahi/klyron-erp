@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Briefcase,
   Search,
@@ -220,7 +221,7 @@ export default function DesignationsPage() {
             </thead>
             <tbody className="divide-y divide-border/50">
               {loading ? (
-                <tr><td colSpan={7} className="py-8 text-center text-sm text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center text-sm text-muted-foreground"><LoadingSkeleton variant="inline" /></td></tr>
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-sm text-muted-foreground">No designations found.</td></tr>
               ) : (

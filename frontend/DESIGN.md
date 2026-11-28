@@ -1,295 +1,96 @@
-# Klyron ERP — Design System & Conversion Guide
-
-Version: 1.0
-Framework: Next.js 16 + Tailwind CSS v4 + shadcn/ui
-Design Source: `frontend/stitch_klyron_premium_erp_system/`
-
----
-
-## Custom Breakpoints (MANDATORY)
-
-Always use these breakpoints — never default Tailwind values.
-
-```css
-@theme {
-  --breakpoint-xs: 30rem;     /* 480px */
-  --breakpoint-sm: 40rem;     /* 640px */
-  --breakpoint-md: 48rem;     /* 768px */
-  --breakpoint-lg: 64rem;     /* 1024px */
-  --breakpoint-xl: 82.5rem;   /* 1320px */
-  --breakpoint-2xl: 100rem;   /* 1600px */
-}
-```
-
-### Usage
-
-| Breakpoint | Prefix | Target |
-|------------|--------|--------|
-| xs (480px) | `xs:` | Large phones |
-| sm (640px) | `sm:` | Small tablets |
-| md (768px) | `md:` | Tablets, sidebar shows |
-| lg (1024px) | `lg:` | Small desktops |
-| xl (1320px) | `xl:` | Standard desktops |
-| 2xl (1600px) | `2xl:` | Large screens |
-
----
-
-## Color System
-
-### Brand Colors
-
-| Token | Hex | Tailwind Class |
-|-------|-----|----------------|
-| Primary | `#4F46E5` | `bg-primary` |
-| Primary Hover | `#4338CA` | `hover:bg-primary-hover` |
-| Primary Light | `#EEF2FF` | `bg-primary-light` |
-| Accent | `#06B6D4` | `bg-accent` |
-| Accent Light | `#ECFEFF` | `bg-accent-light` |
-
-### Status Colors
-
-| Token | Hex | Tailwind Class |
-|-------|-----|----------------|
-| Success | `#10B981` | `bg-success` |
-| Warning | `#F59E0B` | `bg-warning` |
-| Danger | `#EF4444` | `bg-danger` |
-| Info | `#3B82F6` | `bg-info` |
-
-### Background Colors (Light Mode)
-
-| Token | Hex | Tailwind Class |
-|-------|-----|----------------|
-| Background | `#F8FAFC` | `bg-background` |
-| Card | `#FFFFFF` | `bg-card` |
-| Border | `#E2E8F0` | `border-border` |
-| Muted | `#94A3B8` | `text-muted` |
-
-### Background Colors (Dark Mode)
-
-| Token | Hex | Tailwind Class |
-|-------|-----|----------------|
-| Background | `#0F172A` | `dark:bg-background` |
-| Card | `#111827` | `dark:bg-card` |
-| Border | `#1F2937` | `dark:border-border` |
-| Surface | `#1E293B` | `dark:bg-surface` |
-
----
-
-## CSS Variables (globals.css)
-
-```css
-@theme {
-  /* Breakpoints */
-  --breakpoint-xs: 30rem;
-  --breakpoint-sm: 40rem;
-  --breakpoint-md: 48rem;
-  --breakpoint-lg: 64rem;
-  --breakpoint-xl: 82.5rem;
-  --breakpoint-2xl: 100rem;
-
-  /* Brand */
-  --color-primary: #4F46E5;
-  --color-primary-hover: #4338CA;
-  --color-primary-light: #EEF2FF;
-  --color-accent: #06B6D4;
-  --color-accent-light: #ECFEFF;
-
-  /* Status */
-  --color-success: #10B981;
-  --color-warning: #F59E0B;
-  --color-danger: #EF4444;
-  --color-info: #3B82F6;
-
-  /* Background Light */
-  --color-background: #F8FAFC;
-  --color-card: #FFFFFF;
-  --color-border: #E2E8F0;
-  --color-muted: #94A3B8;
-
-  /* Foreground */
-  --color-foreground: #0F172A;
-  --color-foreground-muted: #64748B;
-
-  /* Radius */
-  --radius: 0.75rem;
-}
-
-.dark {
-  --color-background: #0F172A;
-  --color-card: #111827;
-  --color-border: #1F2937;
-  --color-surface: #1E293B;
-  --color-foreground: #F1F5F9;
-  --color-foreground-muted: #94A3B8;
-}
-```
-
----
-
-## Typography
-
-Font: **Inter** (400, 500, 600, 700)
-
-| Scale | Size | Line Height | Weight | Usage |
-|-------|------|-------------|--------|-------|
-| display-lg | 48px | 56px | 700 | Hero numbers, page titles |
-| headline-lg | 32px | 40px | 600 | Section headings |
-| headline-md | 24px | 32px | 600 | Card titles |
-| title-lg | 20px | 28px | 600 | Component titles |
-| body-lg | 16px | 24px | 400 | Body text |
-| body-md | 14px | 20px | 400 | Table cells, standard |
-| body-sm | 13px | 18px | 400 | Captions |
-| label-md | 12px | 16px | 500 | Buttons, nav labels |
-| label-sm | 11px | 12px | 600 | Badges, table headers |
-
----
-
-## Layout
-
-### Sidebar
-
-- Width: `280px` (expanded), `72px` (collapsed)
-- Background: `bg-card/80 backdrop-blur-md`
-- Border: `border-r border-border`
-- Hidden on mobile (`hidden md:flex`)
-
-### Top Navbar
-
-- Height: `64px` (`h-16`)
-- Position: `sticky top-0`
-- Background: `bg-background/80 backdrop-blur-md`
-- Border: `border-b border-border`
-
-### Content Area
-
-- Padding: `p-4 md:p-6 lg:p-8`
-- Max width: `1440px`
-- Margin: `mx-auto`
-
----
-
-## Component Patterns
-
-### Cards
-
-```tsx
-<div className="rounded-2xl border border-border bg-card p-6 shadow-sm transition-all hover:shadow-md">
-  {children}
-</div>
-```
-
-### Buttons
-
-```tsx
-// Primary
-<button className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95">
-
-// Secondary
-<button className="border border-border bg-card text-foreground px-4 py-2 rounded-lg font-medium transition-all hover:bg-muted/10">
-
-// Ghost
-<button className="text-foreground-muted px-4 py-2 rounded-lg font-medium transition-all hover:bg-muted/10">
-```
-
-### Status Badges
-
-```tsx
-<span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success border border-success/20">
-  Active
-</span>
-```
-
-### Input Fields
-
-```tsx
-<input className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm transition-all focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-```
-
-### Data Tables
-
-```tsx
-<table className="w-full">
-  <thead>
-    <tr className="border-b border-border">
-      <th className="text-left text-xs font-semibold text-muted uppercase tracking-wider py-3 px-4">Header</th>
-    </tr>
-  </thead>
-  <tbody className="divide-y divide-border/50">
-    <tr className="hover:bg-muted/5 transition-colors">
-      <td className="py-3 px-4 text-sm">Cell</td>
-    </tr>
-  </tbody>
-</table>
-```
-
----
-
-## Animations
-
-Always use these transitions:
-
-```css
-/* Base transition */
-transition-all duration-200
-
-/* Hover lift */
-hover:shadow-md hover:-translate-y-0.5
-
-/* Click feedback */
-active:scale-95
-
-/* Fade in */
-animate-in fade-in-0 duration-200
-
-/* Slide in from right */
-animate-in slide-in-from-right-4 duration-200
-```
-
----
-
-## Design Source: stitch_klyron_premium_erp_system/
-
-### Pages Ready to Convert (22 with code.html)
-
-| Folder | Page | Route |
-|--------|------|-------|
-| `forgot_password_klyron_erp/` | Forgot Password | `/forgot-password` |
-| `register_fixed_color/` | Register | `/register` |
-| `login_klyron_erp/` | Login | `/login` |
-| `company_creation_wizard/` | Company Wizard | `/onboarding/company` |
-| `team_dashboard/` | Team Dashboard | `/dashboard/team` |
-| `activity_feed/` | Activity Feed | `/dashboard/activity` |
-| `executive_dashboard/` | Executive Dashboard | `/dashboard` |
-| `portal_invoices_fixed/` | Portal Invoices | `/portal/invoices` |
-| `portal_orders/` | Portal Orders | `/portal/orders` |
-| `portal_payments/` | Portal Payments | `/portal/payments` |
-| `portal_quotations_fixed/` | Portal Quotations | `/portal/quotations` |
-| `portal_documents/` | Portal Documents | `/portal/documents` |
-| `portal_support_tickets/` | Portal Tickets | `/portal/tickets` |
-| `rfq_list/` | RFQ List | `/procurement/rfq` |
-| `lead_details_crm/` | Lead Details | `/sales/leads/[id]` |
-| `bom_details/` | BOM Details | `/manufacturing/bom/[id]` |
-| `sales_order_details/` | Sales Order Detail | `/sales/orders/[id]` |
-| `sales_order_list/` | Sales Orders | `/sales/orders` |
-| `supplier_profile/` | Supplier Profile | `/procurement/suppliers/[id]` |
-| `currencies_fixed/` | Currencies | `/settings/currencies` |
-| `journal_entries/` | Journal Entries | `/finance/journal` |
-| `knowledge_base_fixed/` | Knowledge Base | `/support/knowledge` |
-| `leave_approval_fixed/` | Leave Approval | `/hr/leaves` |
-
-### Pages Needing Design (22 screenshot only)
-
-These have `screen.png` only — create HTML from screenshot using design system patterns, then convert to Next.js.
-
----
-
-## Conversion Rules
-
-1. **Mobile First** — Always start with mobile layout, add `md:`, `lg:`, `xl:` for larger screens
-2. **Use Custom Breakpoints** — Never use default Tailwind `sm:`, `md:`, `lg:` — use our custom values
-3. **Component Based** — Extract reusable components: `DataTable`, `StatusBadge`, `KPICard`, `PageHeader`, `Sidebar`, `TopNav`
-4. **Dark Mode** — Every component must have `dark:` variants
-5. **Animations** — Use `transition-all duration-200` and `active:scale-95` for interactive elements
-6. **Glass Effect** — Sidebar and navbar use `bg-card/80 backdrop-blur-md`
-7. **Icons** — Use `lucide-react` icons (already installed)
-8. **No Inline Styles** — All styling via Tailwind classes
+# Klyron ERP — Visual System v2
+
+Operate-mode design system for the ERP workspace. The interface is dense, calm and precise:
+hairline rules, tight radii, tabular figures and a single signal colour. Colour and type always
+come from tokens in `app/globals.css`; screens inherit the system through the shared components
+and semantic Tailwind classes.
+
+Direction: **Midnight / Cobalt / Ember**. Cool porcelain canvas, deep midnight ink, cobalt for
+actions and active states, ember for warnings and secondary signals. No violet, no glass
+decoration, no gradient text, no `transition: all`.
+
+## Tokens
+
+Defined once in `@theme` in `app/globals.css`; `.dark` overrides the same names.
+
+| Role | Light | Dark | Usage |
+|---|---|---|---|
+| `background` | `#f4f6f9` | `#0b1322` | App canvas |
+| `card` / `surface` | `#ffffff` | `#111c2e` / `#18243a` | Panels and popovers |
+| `foreground` | `#0c1524` | `#ecf1f8` | Primary text |
+| `muted-foreground` | `#5a6779` | `#9aa8bd` | Secondary text, labels |
+| `muted` / `border` | `#eef1f6` / `#e2e7ef` | `#1a2740` / `#24334a` | Wells and hairlines |
+| `primary` | `#1f5eff` | `#5b8cff` | Actions, links, active nav |
+| `accent` | `#e0562a` | `#ff8a5b` | Warning-adjacent signal |
+| `success` / `warning` / `danger` / `info` | `#0e9f6e` / `#d97706` / `#e5484d` / `#0284c7` | lighter variants | Status only |
+
+Radii run `xs 4px → 2xl 14px`, concentric. Shadows are one family with offset and soft blur;
+a card gets a border **or** a shadow, never a glass blur.
+
+Type: Inter via `next/font/google`, 14px body, tracking `-0.02em` to `-0.04em` on headings.
+Use `.num` for anything that compares (tables, KPIs, IDs) to enable tabular figures.
+
+## Breakpoints
+
+Custom values only — the Tailwind defaults are not used.
+
+| Prefix | Width | Target |
+|---|---|---|
+| `xs:` | 480px | Large phones |
+| `sm:` | 640px | Small tablets |
+| `md:` | 768px | Tablet, sidebar appears |
+| `lg:` | 1024px | Small desktop |
+| `xl:` | 1320px | Standard desktop |
+| `2xl:` | 1600px | Large screens |
+
+## Application primitives
+
+Use these classes rather than composing new card/button styles per screen.
+
+- `.panel` — hairline-bounded surface, 14px radius. `.panel-flat` for a borderless well.
+- `.btn`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger` — one button family,
+  36px tall, press feedback via a 1px translate. One filled primary per screen.
+- `.field` — inputs and selects, constant border, focus ring via `box-shadow`, never a border jump.
+- `.badge`, `.badge-success`, `.badge-warning`, `.badge-danger`, `.badge-info`, `.badge-neutral`
+  — status pills, sentence case, no decorative dots.
+- `.data-table` — full-width, hairline rows only, no outer card, sentence-case heads.
+- `.brand-mark`, `.skip-link`, `.skeleton`, `.num`.
+
+Shared components in `components/common/`:
+
+| Component | Contract |
+|---|---|
+| `DashboardLayout` | App frame, permissions + theme providers, mobile drawer, skip link, capped 1600px content |
+| `Sidebar` | Permission-filtered navigation, collapsible sentence-case groups, active state |
+| `TopNav` | Search palette (`⌘K` / `Ctrl+K`), notifications, theme toggle, account menu |
+| `PageHeader` | Breadcrumbs, title, description, actions; one level of hierarchy |
+| `KPICard` | Label, tabular figure, optional delta; no icon blob |
+| `StatusBadge` | Thin wrapper over `.badge` variants |
+| `ModuleHub` | Landing grid for module-root routes |
+| `ConfirmModal` | Destructive confirmation with Escape handling |
+
+## Rules
+
+1. **Tokens only.** No literal colour or font family in components. Dynamic brand colours from
+   the appearance settings page go through CSS custom properties on `:root`.
+2. **No non-functional controls.** Buttons either act or navigate. Do not add SSO buttons, fake
+   export buttons, `href="#"` links, or success states for requests that were never sent.
+3. **No invented facts.** No testimonials, made-up metrics or "14-day trial" claims. Empty states
+   say what is empty and offer one real action.
+4. **Density with air.** Tables and forms are tight; sections are separated by generous space.
+   More space above a heading than below it.
+5. **Motion is micro only.** Hover and press use `transform` / `opacity` at 120–220ms. Never
+   animate `width`, `height`, `top` or `left`; never `transition: all` (the global utility is
+   constrained to safe properties). `prefers-reduced-motion` rests everything.
+6. **Dark mode is derived from the same tokens.** Check every new component in both themes.
+7. **Mobile.** Sidebars collapse into a drawer, tables scroll horizontally, one column below
+   `md:`, touch targets at least 36px with 8px separation.
+8. **Accessibility.** `label` on every field, `type` on every button, `aria-label` on icon-only
+   controls, `aria-current` on active nav, `aria-pressed` on toggles, visible `:focus-visible`.
+
+## Routes
+
+Route groups `(auth)` and `(dashboard)` do not appear in URLs. The customer portal is a real
+segment at `/portal/*` so its navigation resolves. Module-root pages (`/admin`, `/crm`,
+`/finance`, `/inventory`, `/manufacturing`, `/pos`, `/projects`, `/settings`, `/support`) use
+`ModuleHub`. Breadcrumbs point at `/dashboard`, never `/`.

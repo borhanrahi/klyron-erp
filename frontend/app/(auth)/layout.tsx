@@ -5,6 +5,7 @@ export default function AuthLayout({
 }) {
   return (
     <div className="min-h-screen bg-background">
+      <a href="#main-content" className="skip-link">Skip to content</a>
       {children}
     </div>
   );

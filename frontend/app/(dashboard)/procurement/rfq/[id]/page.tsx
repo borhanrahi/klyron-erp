@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import { ArrowLeft, Calendar, Building2, FileText } from "lucide-react";
 
@@ -46,9 +47,7 @@ export default function RFQDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 
@@ -58,7 +57,7 @@ export default function RFQDetailPage() {
         <PageHeader
           title="Request for Quotation"
           breadcrumbs={[
-            { label: "Dashboard", href: "/" },
+            { label: "Dashboard", href: "/dashboard" },
             { label: "Procurement", href: "/procurement" },
             { label: "RFQ", href: "/procurement/rfq" },
             { label: "Not Found" },
@@ -86,7 +85,7 @@ export default function RFQDetailPage() {
         title={rfq.rfq_number}
         description={rfq.title}
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "RFQ", href: "/procurement/rfq" },
           { label: rfq.rfq_number },

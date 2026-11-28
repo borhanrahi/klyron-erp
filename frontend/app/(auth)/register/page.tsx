@@ -1,218 +1,150 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, Lock, User, Building2 } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Check } from "lucide-react";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
     company: "",
     password: "",
-    terms: false,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    // Demo bypass — TODO: Replace with real auth
-    router.push("/dashboard");
-  };
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"}/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: formData.fullName,
+          email: formData.email,
+          company_name: formData.company || undefined,
+          password: formData.password,
+        }),
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({ detail: "Registration failed" }));
+        setError(body.detail || "Registration failed. Check the details and try again.");
+        setLoading(false);
+        return;
+      }
+      setDone(true);
+      setLoading(false);
+    } catch {
+      setError("The API server is unreachable. Check your connection and try again.");
+      setLoading(false);
+    }
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 md:p-8 relative overflow-hidden">
-      {/* Background Effects */}
-      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[-20%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-primary/10 blur-[120px]" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[40vw] h-[40vw] rounded-full bg-accent/5 blur-[100px]" />
-      </div>
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center px-5 py-12 sm:px-10">
+      <div className="w-full max-w-[440px]">
+        <Link href="/login" className="mb-10 inline-flex items-center gap-2.5" aria-label="Klyron ERP">
+          <span className="brand-mark">K</span>
+          <span className="text-sm font-bold tracking-[-0.02em]">Klyron ERP</span>
+        </Link>
 
-      <main className="w-full max-w-[480px] z-10">
-        {/* Brand Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-1">
-            Klyron <span className="text-primary">ERP</span>
-          </h1>
-          <p className="text-base text-muted-foreground">Enterprise Resource Planning</p>
-        </div>
-
-        {/* Registration Card */}
-        <div className="glass-panel rounded-2xl p-8 shadow-lg relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
-          
-          <div className="mb-6 text-center">
-            <h2 className="text-xl font-semibold mb-1">Create your account</h2>
-            <p className="text-sm text-muted-foreground">
-              Start your 14-day free trial. No credit card required.
+        {done ? (
+          <div className="panel p-7">
+            <span className="mb-5 flex h-10 w-10 items-center justify-center rounded-full bg-success-light text-success">
+              <Check className="h-5 w-5" />
+            </span>
+            <h1 className="text-[26px] font-bold tracking-[-0.04em]">Account created</h1>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+              Your account is ready. An administrator needs to assign a workspace and role before you can sign in.
             </p>
+            <Link href="/login" className="btn btn-primary mt-6 w-full">
+              Go to sign in <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
+        ) : (
+          <>
+            <h1 className="text-[30px] font-bold tracking-[-0.04em]">Create an account</h1>
+            <p className="mt-1.5 text-[13px] text-muted-foreground">
+              Your workspace administrator can grant module access after signup.
+            </p>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Full Name */}
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">
-                Full Name
-              </label>
-              <div className="relative group rounded-lg transition-all duration-200 bg-muted border border-border focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-muted-foreground" />
-                </div>
+            <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+              <div>
+                <label htmlFor="fullName" className="mb-1.5 block text-[12px] font-medium">Full name</label>
                 <input
-                  type="text"
-                  placeholder="Jane Doe"
+                  id="fullName" name="name" type="text" autoComplete="name"
+                  placeholder="Your name" className="field"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="block w-full pl-10 pr-3 py-3 bg-transparent border-none text-foreground text-sm focus:ring-0 placeholder:text-muted-foreground/50"
                   required
                 />
               </div>
-            </div>
-
-            {/* Work Email */}
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">
-                Work Email
-              </label>
-              <div className="relative group rounded-lg transition-all duration-200 bg-muted border border-border focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-muted-foreground" />
-                </div>
+              <div>
+                <label htmlFor="email" className="mb-1.5 block text-[12px] font-medium">Work email</label>
                 <input
-                  type="email"
-                  placeholder="jane@company.com"
+                  id="email" name="email" type="email" autoComplete="email"
+                  placeholder="you@company.com" className="field"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="block w-full pl-10 pr-3 py-3 bg-transparent border-none text-foreground text-sm focus:ring-0 placeholder:text-muted-foreground/50"
                   required
                 />
               </div>
-            </div>
-
-            {/* Company Name */}
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">
-                Company Name
-              </label>
-              <div className="relative group rounded-lg transition-all duration-200 bg-muted border border-border focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Building2 className="h-5 w-5 text-muted-foreground" />
-                </div>
+              <div>
+                <label htmlFor="company" className="mb-1.5 block text-[12px] font-medium">
+                  Company <span className="font-normal text-muted-foreground">(optional)</span>
+                </label>
                 <input
-                  type="text"
-                  placeholder="Acme Corp"
+                  id="company" name="organization" type="text" autoComplete="organization"
+                  placeholder="Company name" className="field"
                   value={formData.company}
                   onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                  className="block w-full pl-10 pr-3 py-3 bg-transparent border-none text-foreground text-sm focus:ring-0 placeholder:text-muted-foreground/50"
-                  required
                 />
               </div>
-            </div>
-
-            {/* Password */}
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1 uppercase tracking-wider">
-                Password
-              </label>
-              <div className="relative group rounded-lg transition-all duration-200 bg-muted border border-border focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <label htmlFor="password" className="mb-1.5 block text-[12px] font-medium">Password</label>
+                <div className="relative">
+                  <input
+                    id="password" name="password" type={showPassword ? "text" : "password"}
+                    autoComplete="new-password" placeholder="At least 8 characters" className="field pr-11"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    minLength={8} required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="block w-full pl-10 pr-10 py-3 bg-transparent border-none text-foreground text-sm focus:ring-0 placeholder:text-muted-foreground/50"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
               </div>
-            </div>
 
-            {/* Terms Checkbox */}
-            <div className="flex items-start pt-1">
-              <div className="flex items-center h-5">
-                <input
-                  type="checkbox"
-                  checked={formData.terms}
-                  onChange={(e) => setFormData({ ...formData, terms: e.target.checked })}
-                  className="w-4 h-4 rounded border-border bg-muted text-primary focus:ring-primary focus:ring-2 focus:ring-offset-background"
-                  required
-                />
-              </div>
-              <div className="ml-3 text-sm">
-                <label className="text-muted-foreground">
-                  I agree to the{" "}
-                  <Link href="#" className="text-primary hover:text-primary/80 transition-colors underline decoration-primary/30 underline-offset-4">
-                    Terms of Service
-                  </Link>{" "}
-                  and{" "}
-                  <Link href="#" className="text-primary hover:text-primary/80 transition-colors underline decoration-primary/30 underline-offset-4">
-                    Privacy Policy
-                  </Link>
-                  .
-                </label>
-              </div>
-            </div>
+              {error && (
+                <p role="alert" className="rounded-md border border-danger/25 bg-danger-light px-3 py-2.5 text-[12px] text-danger">{error}</p>
+              )}
 
-            {/* Submit Button */}
-            <div className="pt-2">
-              <button
-                type="submit"
-                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm font-medium text-white bg-primary hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:ring-offset-background transition-all duration-200 relative overflow-hidden group active:scale-[0.98]"
-              >
-                <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
-                Start 14-day Free Trial
+              <button type="submit" disabled={loading} className="btn btn-primary h-11 w-full">
+                {loading ? "Creating account…" : "Create account"}
+                {!loading && <ArrowRight className="h-4 w-4" />}
               </button>
-            </div>
-          </form>
+            </form>
 
-          {/* Divider */}
-          <div className="mt-6 relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-border/30" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="px-2 text-muted-foreground text-xs uppercase tracking-wider bg-card">
-                Or continue with
-              </span>
-            </div>
-          </div>
-
-          {/* SSO Options */}
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              className="flex justify-center items-center py-2.5 px-4 border border-border rounded-lg bg-muted/50 hover:bg-muted transition-colors font-medium text-sm text-foreground"
-            >
-              Google
-            </button>
-            <button
-              type="button"
-              className="flex justify-center items-center py-2.5 px-4 border border-border rounded-lg bg-muted/50 hover:bg-muted transition-colors font-medium text-sm text-foreground"
-            >
-              Microsoft
-            </button>
-          </div>
-        </div>
-
-        {/* Footer Link */}
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link href="/login" className="font-medium text-primary hover:text-primary/80 transition-colors">
-            Log in here
-          </Link>
-        </p>
-      </main>
-    </div>
+            <p className="mt-6 text-center text-[12px] text-muted-foreground">
+              Already have an account?{" "}
+              <Link href="/login" className="font-medium text-primary hover:text-primary-hover">Sign in</Link>
+            </p>
+          </>
+        )}
+      </div>
+    </main>
   );
 }

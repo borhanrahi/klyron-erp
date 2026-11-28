@@ -7,7 +7,6 @@ import {
   FileText,
   ArrowLeft,
   Trash2,
-  Loader2,
   AlertCircle,
   CheckCircle,
 } from "lucide-react";
@@ -16,6 +15,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { useRouter } from "next/navigation";
 import { apiGet, apiPut, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 
 interface QuotationItem {
   id: number;
@@ -137,10 +137,7 @@ export default function QuotationDetailPage({ params }: { params: Promise<{ id: 
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <span className="ml-2 text-sm text-muted-foreground">Loading quotation...</span>
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 
@@ -234,9 +231,7 @@ export default function QuotationDetailPage({ params }: { params: Promise<{ id: 
                   }`}
                 />
                 {quoteNumberStatus === "checking" && (
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  </div>
+                  <LoadingSkeleton variant="inline" />
                 )}
                 {quoteNumberStatus === "taken" && (
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">

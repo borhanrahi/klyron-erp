@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import { Package, Laptop, Smartphone } from "lucide-react";
 
@@ -28,7 +29,7 @@ export default function ESSAssetsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading assets...</div>;
+  if (loading) return <LoadingSkeleton variant="page" />;
 
   return (
     <div className="space-y-6 animate-in fade-in-0 duration-200">

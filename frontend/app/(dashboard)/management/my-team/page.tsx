@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -146,8 +147,7 @@ export default function MyTeam() {
               {loading ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-muted-foreground text-sm">
-                    <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full inline-block mr-2" />
-                    Loading team...
+                    <LoadingSkeleton variant="inline" />
                   </td>
                 </tr>
               ) : members.length === 0 ? (

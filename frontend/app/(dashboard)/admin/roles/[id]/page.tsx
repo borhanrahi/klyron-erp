@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPut, apiPost } from "@/lib/api";
 import {
   Shield,
@@ -53,7 +54,7 @@ const ACTION_COLORS: Record<string, string> = {
   create: "bg-green-500/10 text-green-600 border-green-200",
   edit: "bg-amber-500/10 text-amber-600 border-amber-200",
   delete: "bg-red-500/10 text-red-600 border-red-200",
-  approve: "bg-purple-500/10 text-purple-600 border-purple-200",
+  approve: "bg-warning/10 text-warning border-warning/20",
 };
 
 export default function RoleDetailPage() {
@@ -173,9 +174,7 @@ export default function RoleDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 

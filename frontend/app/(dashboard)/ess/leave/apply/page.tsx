@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost } from "@/lib/api";
 import {
   Calendar,
@@ -147,9 +148,7 @@ export default function ApplyLeavePage() {
 
   if (loading) {
     return (
-      <div className="p-6 text-muted-foreground animate-pulse">
-        Loading leave types...
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 

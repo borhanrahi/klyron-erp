@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   DollarSign,
@@ -119,7 +120,7 @@ export default function PayrollOverviewPage() {
 
   const handleExportCSV = async () => {
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"}/hr/payroll-actions/export`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"}/hr/payroll-actions/export`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` },
       });
       const blob = await response.blob();
@@ -302,10 +303,7 @@ export default function PayrollOverviewPage() {
               {loading ? (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-muted-foreground text-sm">
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      Loading payroll data...
-                    </div>
+                    <LoadingSkeleton variant="inline" />
                   </td>
                 </tr>
               ) : payrolls.length === 0 ? (

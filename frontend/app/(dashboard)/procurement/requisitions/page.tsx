@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
 import { RequirePermission } from "@/components/common/RequirePermission";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Search,
   Plus,
@@ -87,9 +88,7 @@ export default function RequisitionsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 
@@ -100,7 +99,7 @@ export default function RequisitionsPage() {
         title="Purchase Requisitions"
         description="Manage purchase requests from all departments"
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Requisitions" },
         ]}

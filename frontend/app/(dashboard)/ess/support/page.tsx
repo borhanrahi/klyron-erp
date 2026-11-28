@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost } from "@/lib/api";
 import { HeadphonesIcon, Plus, Clock, CheckCircle, MessageSquare } from "lucide-react";
 
@@ -49,7 +50,7 @@ export default function ESSSupportPage() {
     }
   };
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading support tickets...</div>;
+  if (loading) return <LoadingSkeleton variant="page" />;
 
   const openCount = tickets.filter((t) => t.status === "open").length;
 

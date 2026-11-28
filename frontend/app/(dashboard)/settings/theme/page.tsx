@@ -1,205 +1,129 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "@/components/common/ThemeProvider";
 import { PageHeader } from "@/components/common/PageHeader";
-import {
-  Palette,
-  Save,
-  Sun,
-  Moon,
-  Monitor,
-  Sidebar,
-  Layout,
-  Check,
-} from "lucide-react";
+import { Palette, Sun, Moon, Check } from "lucide-react";
 
-const colorPresets = [
-  { name: "Indigo", primary: "#4F46E5", colors: ["#4F46E5", "#7C3AED", "#2563EB"] },
-  { name: "Blue", primary: "#3B82F6", colors: ["#3B82F6", "#0EA5E9", "#1D4ED8"] },
-  { name: "Green", primary: "#10B981", colors: ["#10B981", "#059669", "#047857"] },
-  { name: "Red", primary: "#EF4444", colors: ["#EF4444", "#DC2626", "#B91C1C"] },
-  { name: "Orange", primary: "#F59E0B", colors: ["#F59E0B", "#D97706", "#B45309"] },
-  { name: "Pink", primary: "#EC4899", colors: ["#EC4899", "#DB2777", "#BE185D"] },
+const accents = [
+  { name: "Cobalt", value: "#1b54e6" },
+  { name: "Teal", value: "#0f766e" },
+  { name: "Ruby", value: "#c9365b" },
+  { name: "Amber", value: "#b45309" },
+  { name: "Slate", value: "#334155" },
 ];
 
-const sidebarStyles = [
-  { id: "compact", label: "Compact", description: "Narrow sidebar with icons only" },
-  { id: "expanded", label: "Expanded", description: "Full sidebar with labels" },
-  { id: "floating", label: "Floating", description: "Floating sidebar panel" },
-];
+const ACCENT_KEY = "klyron-accent";
 
 export default function ThemePage() {
-  const { theme: liveTheme, setTheme: applyTheme } = useTheme();
-  const [picked, setPicked] = useState<string | null>(null);
-  const theme = picked ?? liveTheme;
-  const [selectedColor, setSelectedColor] = useState("#4F46E5");
-  const [sidebarStyle, setSidebarStyle] = useState("expanded");
+  const { theme, setTheme } = useTheme();
+  const [accent, setAccent] = useState("#1b54e6");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(ACCENT_KEY);
+      if (saved) setAccent(saved);
+    } catch { /* storage unavailable */ }
+  }, []);
+
+  useEffect(() => {
+    const effective = theme === "dark"
+      ? `color-mix(in srgb, ${accent} 58%, white)`
+      : accent;
+    const root = document.documentElement;
+    root.style.setProperty("--color-primary", effective);
+    root.style.setProperty("--color-primary-hover", theme === "dark"
+      ? `color-mix(in srgb, ${accent} 76%, white)`
+      : `color-mix(in srgb, ${accent} 82%, #000)`);
+    root.style.setProperty("--color-ring", effective);
+  }, [accent, theme]);
+
+  function applyAccent(value: string) {
+    setAccent(value);
+    try { localStorage.setItem(ACCENT_KEY, value); } catch { /* storage unavailable */ }
+  }
 
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <>
       <PageHeader
-        title="Theme Customization"
-        description="Customize the appearance and feel of your ERP interface."
-        icon={<Palette className="h-6 w-6 text-primary" />}
-        breadcrumbs={[
-          { label: "Settings", href: "/settings" },
-          { label: "Theme" },
-        ]}
-        actions={
-          <button className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 flex items-center gap-2">
-            <Save className="h-4 w-4" />
-            Save Theme
-          </button>
-        }
+        title="Appearance"
+        description="Choose the workspace theme and the colour used for actions and active states."
+        icon={<Palette className="h-6 w-6" />}
+        breadcrumbs={[{ label: "Settings", href: "/settings" }, { label: "Appearance" }]}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Theme Mode */}
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="text-lg font-semibold mb-4">Appearance Mode</h3>
-          <div className="grid grid-cols-3 gap-3">
+      <div className="grid max-w-4xl grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="panel p-6">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Theme</h2>
+          <p className="mt-1 text-[12px] text-muted-foreground">Applies to every screen you open.</p>
+          <div className="mt-5 grid grid-cols-2 gap-3">
             {[
-              { id: "light", label: "Light", icon: Sun },
-              { id: "dark", label: "Dark", icon: Moon },
-              { id: "system", label: "System", icon: Monitor },
-            ].map((mode) => {
-              const Icon = mode.icon;
+              { id: "light" as const, label: "Light", icon: Sun },
+              { id: "dark" as const, label: "Dark", icon: Moon },
+            ].map(({ id, label, icon: Icon }) => {
+              const active = theme === id;
               return (
                 <button
-                  key={mode.id}
-                  onClick={() => {
-                    setPicked(mode.id);
-                    // ponytail: "system" resolves to light (default for everyone); add OS-follow only if asked
-                    applyTheme(mode.id === "dark" ? "dark" : "light");
-                  }}
-                  className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-colors ${
-                    theme === mode.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/30"
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTheme(id)}
+                  className={`flex items-center gap-3 rounded-md border p-4 text-left transition-colors ${
+                    active ? "border-primary bg-primary/5 text-primary" : "border-border text-foreground hover:border-primary/40"
                   }`}
                 >
-                  <Icon className={`h-6 w-6 ${theme === mode.id ? "text-primary" : "text-muted-foreground"}`} />
-                  <span className={`text-sm font-medium ${theme === mode.id ? "text-primary" : "text-muted-foreground"}`}>
-                    {mode.label}
-                  </span>
-                  {theme === mode.id && (
-                    <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
-                      <Check className="h-3 w-3 text-white" />
-                    </div>
-                  )}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="flex-1 text-[13px] font-medium">{label}</span>
+                  {active && <Check className="h-4 w-4 shrink-0" />}
                 </button>
               );
             })}
           </div>
-        </div>
+        </section>
 
-        {/* Primary Color */}
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="text-lg font-semibold mb-4">Primary Color</h3>
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-3">
-              {colorPresets.map((preset) => (
+        <section className="panel p-6">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Accent colour</h2>
+          <p className="mt-1 text-[12px] text-muted-foreground">Used for primary actions, links and selected items.</p>
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {accents.map((item) => {
+              const active = accent.toLowerCase() === item.value;
+              return (
                 <button
-                  key={preset.name}
-                  onClick={() => setSelectedColor(preset.primary)}
-                  className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
-                    selectedColor === preset.primary
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/30"
+                  key={item.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => applyAccent(item.value)}
+                  className={`flex items-center gap-2.5 rounded-md border p-3 text-left text-[12px] font-medium transition-colors ${
+                    active ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
                   }`}
                 >
-                  <div
-                    className="w-8 h-8 rounded-full"
-                    style={{ backgroundColor: preset.primary }}
-                  />
-                  <span className="text-sm font-medium">{preset.name}</span>
+                  <span className="h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: item.value }} aria-hidden="true" />
+                  {item.name}
                 </button>
-              ))}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1.5">Custom Color</label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={selectedColor}
-                  onChange={(e) => setSelectedColor(e.target.value)}
-                  className="w-10 h-10 rounded-lg border border-border cursor-pointer"
-                />
-                <input
-                  type="text"
-                  value={selectedColor}
-                  onChange={(e) => setSelectedColor(e.target.value)}
-                  className="flex-1 px-3 py-2 bg-muted border border-border rounded-lg text-sm font-mono focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-                />
-              </div>
+              );
+            })}
+          </div>
+          <div className="mt-5 border-t border-border pt-4">
+            <label htmlFor="custom-accent" className="mb-1.5 block text-[12px] font-medium">Custom colour</label>
+            <div className="flex items-center gap-3">
+              <input
+                id="custom-accent"
+                type="color"
+                value={accent}
+                onChange={(e) => applyAccent(e.target.value)}
+                className="h-9 w-11 cursor-pointer rounded-md border border-border bg-card p-0.5"
+              />
+              <input
+                type="text"
+                value={accent}
+                onChange={(e) => { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) applyAccent(e.target.value); }}
+                aria-label="Accent colour hex value"
+                className="field num flex-1"
+              />
             </div>
           </div>
-        </div>
-
-        {/* Sidebar Style */}
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="text-lg font-semibold mb-4">Sidebar Style</h3>
-          <div className="space-y-3">
-            {sidebarStyles.map((style) => (
-              <label
-                key={style.id}
-                className={`flex items-center gap-4 p-4 rounded-xl border transition-colors cursor-pointer ${
-                  sidebarStyle === style.id
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/30"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="sidebar"
-                  value={style.id}
-                  checked={sidebarStyle === style.id}
-                  onChange={(e) => setSidebarStyle(e.target.value)}
-                  className="accent-primary"
-                />
-                <div>
-                  <p className="text-sm font-medium">{style.label}</p>
-                  <p className="text-xs text-muted-foreground">{style.description}</p>
-                </div>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {/* Preview */}
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <h3 className="text-lg font-semibold mb-4">Preview</h3>
-          <div className="rounded-xl border border-border overflow-hidden">
-            <div className="h-8 bg-muted flex items-center px-3 gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-danger/60" />
-              <div className="w-2.5 h-2.5 rounded-full bg-warning/60" />
-              <div className="w-2.5 h-2.5 rounded-full bg-success/60" />
-            </div>
-            <div className="flex h-40">
-              <div className="w-16 border-r border-border p-2 flex flex-col items-center gap-2">
-                <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: selectedColor + "20" }}>
-                  <div className="w-full h-full rounded-lg flex items-center justify-center">
-                    <div className="w-4 h-4 rounded" style={{ backgroundColor: selectedColor }} />
-                  </div>
-                </div>
-                <div className="w-8 h-2 bg-muted rounded" />
-                <div className="w-8 h-2 bg-muted rounded" />
-                <div className="w-8 h-2 bg-muted rounded" />
-              </div>
-              <div className="flex-1 p-3 bg-background">
-                <div className="h-4 w-32 bg-muted rounded mb-2" />
-                <div className="h-2 w-48 bg-muted/50 rounded mb-4" />
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="h-16 bg-muted rounded" />
-                  <div className="h-16 bg-muted rounded" />
-                  <div className="h-16 bg-muted rounded" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </>
   );
 }

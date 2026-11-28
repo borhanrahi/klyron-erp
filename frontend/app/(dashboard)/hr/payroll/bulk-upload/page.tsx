@@ -21,7 +21,7 @@ export default function BulkUploadPage() {
 
   const handleDownloadTemplate = async () => {
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"}/hr/payroll-actions/template`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"}/hr/payroll-actions/template`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` },
       });
       const blob = await response.blob();
@@ -45,7 +45,7 @@ export default function BulkUploadPage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"}/hr/payroll-actions/upload?month=${month}&year=${year}`,
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"}/hr/payroll-actions/upload?month=${month}&year=${year}`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` },

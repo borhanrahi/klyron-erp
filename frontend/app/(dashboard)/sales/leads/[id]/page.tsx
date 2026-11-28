@@ -13,7 +13,6 @@ import {
   Phone,
   Star,
   FileText,
-  Loader2,
   Building2,
   Globe,
   DollarSign,
@@ -39,6 +38,7 @@ import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { apiGet, apiPut, apiDelete, apiPost } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -394,10 +394,7 @@ export default function LeadDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <span className="ml-2 text-sm text-muted-foreground">Loading lead...</span>
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 
@@ -777,9 +774,7 @@ export default function LeadDetailPage() {
           )}
 
           {loadingActivities ? (
-            <div className="flex items-center justify-center py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
-            </div>
+            <LoadingSkeleton variant="table" />
           ) : activities.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground">
               <Activity className="h-8 w-8 mx-auto mb-2 opacity-40" />
@@ -922,9 +917,7 @@ export default function LeadDetailPage() {
           )}
 
           {loadingTasks ? (
-            <div className="flex items-center justify-center py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
-            </div>
+            <LoadingSkeleton variant="table" />
           ) : tasks.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground">
               <ListTodo className="h-8 w-8 mx-auto mb-2 opacity-40" />

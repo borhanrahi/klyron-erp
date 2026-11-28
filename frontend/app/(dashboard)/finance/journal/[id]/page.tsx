@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
-import { ArrowLeft, DollarSign, Calendar, Hash, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, DollarSign, Calendar, Hash, FileText } from "lucide-react";
 
 function fmt(n: number) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n); }
 function fmtDate(s?: string | null) { if (!s) return "—"; return new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
@@ -30,7 +31,7 @@ export default function JournalEntryDetailPage() {
       .finally(() => setLoading(false));
   }, [params.id]);
 
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingSkeleton variant="detail" />;
   if (error || !tx) return <div className="text-center py-20 text-danger">{error || "Transaction not found"}</div>;
 
   return (

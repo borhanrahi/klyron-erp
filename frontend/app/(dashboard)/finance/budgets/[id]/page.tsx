@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   DollarSign,
@@ -10,7 +11,6 @@ import {
   TrendingDown,
   BarChart3,
   ArrowLeft,
-  Loader2,
 } from "lucide-react";
 
 function fmt(n: number) {
@@ -48,9 +48,7 @@ export default function BudgetDetailPage() {
 
   if (loading)
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   if (error || !budget)
     return (

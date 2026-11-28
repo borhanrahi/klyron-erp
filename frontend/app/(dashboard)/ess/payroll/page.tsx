@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import { DollarSign, Download, Eye } from "lucide-react";
 
@@ -33,7 +34,7 @@ export default function ESSPayrollPage() {
       .finally(() => setLoading(false));
   }, [page]);
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading payroll...</div>;
+  if (loading) return <LoadingSkeleton variant="page" />;
 
   return (
     <div className="space-y-6 animate-in fade-in-0 duration-200">

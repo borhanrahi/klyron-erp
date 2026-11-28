@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPut } from "@/lib/api";
 import { User, Mail, Phone, Save, Upload, Trash2, PenLine } from "lucide-react";
 
@@ -89,7 +90,7 @@ export default function ESSProfilePage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1";
       const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE}/ess/profile/signature`, {
         method: "POST",
@@ -114,7 +115,7 @@ export default function ESSProfilePage() {
 
   const handleSignatureDelete = async () => {
     try {
-      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1";
       const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE}/ess/profile/signature`, {
         method: "DELETE",
@@ -141,7 +142,7 @@ export default function ESSProfilePage() {
     if (file) handleSignatureUpload(file);
   };
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading profile...</div>;
+  if (loading) return <LoadingSkeleton variant="page" />;
   if (!profile) return <div className="p-6 text-muted-foreground">Profile not found</div>;
 
   return (

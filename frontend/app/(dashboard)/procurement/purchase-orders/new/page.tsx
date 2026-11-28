@@ -127,7 +127,7 @@ export default function NewPurchaseOrderPage() {
         title="Create Purchase Order"
         description="Generate a new purchase order"
         breadcrumbs={[
-          { label: "Dashboard", href: "/" },
+          { label: "Dashboard", href: "/dashboard" },
           { label: "Procurement", href: "/procurement" },
           { label: "Purchase Orders", href: "/procurement/purchase-orders" },
           { label: "New PO" },

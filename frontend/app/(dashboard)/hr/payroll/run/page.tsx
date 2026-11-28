@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Calculator,
   Play,
@@ -133,7 +134,7 @@ export default function PayrollRunPage() {
   };
 
   const handleDownloadPDF = async (payrollId: number) => {
-    const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+    const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1";
     const token = localStorage.getItem("token");
     try {
       const res = await fetch(`${API_BASE}/hr/payroll-actions/${payrollId}/payslip-pdf`, {
@@ -316,7 +317,7 @@ export default function PayrollRunPage() {
               <tbody className="divide-y divide-border/50">
                 {loading ? (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-muted-foreground text-sm">Loading employees...</td>
+                    <td colSpan={4} className="py-8 text-center text-muted-foreground text-sm"><LoadingSkeleton variant="inline" /></td>
                   </tr>
                 ) : filteredEmployees.length === 0 ? (
                   <tr>

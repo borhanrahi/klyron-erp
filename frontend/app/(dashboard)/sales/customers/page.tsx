@@ -10,7 +10,6 @@ import {
   Eye,
   Trash2,
   ArrowUpDown,
-  Loader2,
   X,
   ChevronLeft,
   ChevronRight,
@@ -18,6 +17,7 @@ import {
 import Link from "next/link";
 import { apiGet, apiPost, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 
 interface Customer {
   id: number;
@@ -237,10 +237,7 @@ export default function CustomersListPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <span className="ml-2 text-sm text-muted-foreground">Loading customers...</span>
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">

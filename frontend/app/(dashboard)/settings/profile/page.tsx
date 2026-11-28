@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { apiPut, apiPost } from "@/lib/api";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   User,
   Save,
@@ -155,7 +156,7 @@ export default function ProfilePage() {
 
       const token = localStorage.getItem("token");
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"}/auth/profile/avatar`,
+        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001/api/v1"}/auth/profile/avatar`,
         {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -199,9 +200,7 @@ export default function ProfilePage() {
   // ──────────────────────────────────────────────
   if (profileLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 

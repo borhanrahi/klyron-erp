@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost } from "@/lib/api";
 import {
   RotateCcw,
@@ -306,7 +307,7 @@ export default function InventoryAdjustmentsPage() {
               {loading ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-muted-foreground">
-                    Loading adjustments...
+                    <LoadingSkeleton variant="inline" />
                   </td>
                 </tr>
               ) : filteredByType.length === 0 ? (

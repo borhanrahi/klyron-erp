@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   Package,
@@ -18,7 +19,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   RefreshCw,
-  Loader2,
 } from "lucide-react";
 
 interface ItemData {
@@ -86,9 +86,7 @@ export default function ItemDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   }
 

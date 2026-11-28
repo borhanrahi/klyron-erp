@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { KPICard } from "@/components/common/KPICard";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   BarChart3,
@@ -17,7 +18,6 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Loader2,
 } from "lucide-react";
 
 interface StockRecord {
@@ -129,9 +129,7 @@ export default function StockOverviewPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 

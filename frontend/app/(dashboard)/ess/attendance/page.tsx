@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost } from "@/lib/api";
 import { Clock, LogIn, LogOut, Calendar, BarChart3 } from "lucide-react";
 
@@ -91,7 +92,7 @@ export default function ESSAttendancePage() {
     }
   };
 
-  if (loading) return <div className="p-6 text-muted-foreground">Loading attendance...</div>;
+  if (loading) return <LoadingSkeleton variant="page" />;
 
   return (
     <div className="space-y-6 animate-in fade-in-0 duration-200">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost } from "@/lib/api";
 import {
   ClipboardCheck,
@@ -180,9 +181,7 @@ export default function ApprovalsPage() {
       {/* Approvals List */}
       <div className="rounded-2xl border border-border bg-card shadow-sm">
         {loading ? (
-          <div className="py-12 flex items-center justify-center text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin mr-2" /> Loading approvals...
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : approvals.length === 0 ? (
           <div className="py-12 text-center">
             <ClipboardCheck className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />

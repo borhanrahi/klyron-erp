@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   MessageSquare,
   Search,
@@ -11,7 +12,6 @@ import {
   Mail,
   ChevronLeft,
   ChevronRight,
-  Loader2,
   X,
   Send,
 } from "lucide-react";
@@ -213,10 +213,7 @@ export default function InquiriesPage() {
       {/* Inquiries Table */}
       <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <span className="ml-2 text-sm text-muted-foreground">Loading inquiries...</span>
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : inquiries.length === 0 ? (
           <div className="py-20 text-center text-muted-foreground text-sm">No inquiries found</div>
         ) : (

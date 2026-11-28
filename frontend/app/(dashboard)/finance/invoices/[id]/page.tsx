@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   FileText,
   Download,
@@ -18,7 +19,6 @@ import {
   Mail,
   DollarSign,
   Calendar,
-  Loader2,
   Trash2,
 } from "lucide-react";
 
@@ -57,7 +57,7 @@ export default function InvoiceDetailPage() {
     } catch { alert("Failed to delete"); }
   }
 
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingSkeleton variant="detail" />;
   if (error || !invoice) return <div className="text-center py-20 text-danger">{error || "Invoice not found"}</div>;
 
   const statusLabel = invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1);

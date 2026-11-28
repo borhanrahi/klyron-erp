@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { FileText, Plus, Trash2, ArrowLeft, AlertCircle, CheckCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -135,9 +136,7 @@ export default function CreateQuotationPage() {
                   placeholder="e.g. QTN-2026-001"
                 />
                 {quoteNumberStatus === "checking" && (
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  </div>
+                  <LoadingSkeleton variant="inline" />
                 )}
                 {quoteNumberStatus === "taken" && (
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">

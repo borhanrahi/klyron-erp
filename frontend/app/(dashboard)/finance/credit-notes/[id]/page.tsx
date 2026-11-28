@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   FileText,
   ArrowLeft,
@@ -13,7 +14,6 @@ import {
   DollarSign,
   Calendar,
   FileCheck,
-  Loader2,
 } from "lucide-react";
 
 const STATUS_VARIANT: Record<
@@ -83,9 +83,7 @@ export default function CreditNoteDetailPage() {
 
   if (loading)
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="detail" />
     );
   if (error || !note)
     return (

@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
-import { BarChart3, TrendingUp, PieChart, Activity, DollarSign, Loader2 } from "lucide-react";
+import { BarChart3, TrendingUp, PieChart, Activity, DollarSign } from "lucide-react";
 
 function fmt(n: number) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n); }
 
@@ -91,7 +92,7 @@ export default function ReportsPage() {
     },
   ];
 
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <LoadingSkeleton variant="page" />;
 
   return (
     <div className="space-y-6 animate-in fade-in-0 duration-200">

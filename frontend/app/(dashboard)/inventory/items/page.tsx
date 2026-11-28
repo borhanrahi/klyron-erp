@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet } from "@/lib/api";
 import { RequirePermission } from "@/components/common/RequirePermission";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Package,
   Search,
@@ -18,7 +19,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpDown,
-  Loader2,
 } from "lucide-react";
 
 interface ApiItem {
@@ -145,9 +145,7 @@ export default function InventoryItemsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <LoadingSkeleton variant="page" />
     );
   }
 

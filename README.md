@@ -2,6 +2,20 @@
 
 Full-stack ERP system built with Next.js 16 and FastAPI.
 
+**Repository:** [github.com/borhanrahi/klyron-erp](https://github.com/borhanrahi/klyron-erp)
+
+## Hosted services
+
+| Service | URL / location | Notes |
+|---|---|---|
+| Web app | [https://klyron-erp.netlify.app](https://klyron-erp.netlify.app) | Netlify � frontend only, stays here |
+| API | [https://api-klyron.borhansoft.me](https://api-klyron.borhansoft.me) | VPS, deployed from `backend/` into `/var/www/api-klyron` |
+| API docs | [https://api-klyron.borhansoft.me/docs](https://api-klyron.borhansoft.me/docs) | FastAPI Swagger |
+| Database | Neon Postgres | Same database as before; set via `DATABASE_URL` |
+
+Render and Docker are no longer part of deployment. See [DEPLOYMENT.md](DEPLOYMENT.md) for the
+summary and [VPS_SETUP.md](VPS_SETUP.md) for the full VPS guide.
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -19,17 +33,28 @@ Full-stack ERP system built with Next.js 16 and FastAPI.
 - PostgreSQL 16+
 - Redis 7+
 
-## Quick Start (Docker)
+## Quick Start (local)
+
+See `VPS_SETUP.md` for the production VPS/Netlify/Neon setup, and `DEPLOYMENT.md` for a summary. For local development:
 
 ```bash
-docker-compose up
+# Backend
+cd backend
+python -m venv venv
+venv\Scripts\pip install -r requirements.txt   # Windows: venv/bin/pip on macOS/Linux
+venv\Scripts\python -m uvicorn app.main:app --port 8001
+
+# Frontend (separate shell)
+cd frontend
+npm install
+npm run dev
 ```
 
 - Frontend: http://localhost:3000
-- Backend API: http://localhost:8000
-- API Docs: http://localhost:8000/docs
-- Postgres: localhost:5432
-- Redis: localhost:6379
+- Backend API: http://localhost:8001
+- API docs: http://localhost:8001/docs
+
+The backend reads `backend/.env`; set `DATABASE_URL` to your Neon connection string in asyncpg form.
 
 ## Manual Setup
 
@@ -67,7 +92,7 @@ Copy-Item .env.example .env
 alembic upgrade head
 
 # Start the server
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8001
 ```
 
 ### Frontend
@@ -247,7 +272,6 @@ klyron-erp/
 │   └── tests/                 # Tests
 │
 ├── docs/                      # Documentation
-└── docker-compose.yml         # Docker setup
 ```
 
 ## Environment Variables
@@ -265,11 +289,11 @@ ALLOWED_ORIGINS=["http://localhost:3000"]
 ### Frontend (.env.local)
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+NEXT_PUBLIC_API_URL=http://localhost:8001/api/v1
 ```
 
 ## API Documentation
 
 Once the backend is running, visit:
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+- Swagger UI: http://localhost:8001/docs
+- ReDoc: http://localhost:8001/redoc

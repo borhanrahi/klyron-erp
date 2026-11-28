@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet, apiPost } from "@/lib/api";
 import {
   HandCoins,
@@ -299,7 +300,7 @@ export default function ESSLoansPage() {
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-muted-foreground text-sm">Loading...</div>
+          <LoadingSkeleton variant="table" />
         ) : loans.length === 0 ? (
           <div className="py-12 text-center">
             <HandCoins className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />

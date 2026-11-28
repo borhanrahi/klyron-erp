@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   Megaphone,
   Search,
@@ -17,7 +18,6 @@ import {
   Users,
   Mail,
   BarChart3,
-  Loader2,
 } from "lucide-react";
 import { apiGet } from "@/lib/api";
 
@@ -185,10 +185,7 @@ export default function CampaignsPage() {
       {/* Campaigns Table */}
       <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            <span className="ml-2 text-sm text-muted-foreground">Loading campaigns...</span>
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : (
           <>
             <div className="overflow-x-auto">

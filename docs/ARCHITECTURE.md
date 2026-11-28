@@ -4,6 +4,18 @@
 
 Klyron ERP is a full-stack enterprise resource planning system built for modern office environments.
 
+Source: [github.com/borhanrahi/klyron-erp](https://github.com/borhanrahi/klyron-erp)
+
+## Deployed services
+
+| Service | Location |
+|---|---|
+| Frontend | Netlify only — [https://klyron-erp.netlify.app](https://klyron-erp.netlify.app) |
+| Backend API | VPS — [https://api-klyron.borhansoft.me](https://api-klyron.borhansoft.me) |
+| Database | Neon Postgres (unchanged) |
+
+See `VPS_SETUP.md` at the repository root for the backend deployment path.
+
 ## Tech Stack
 
 ### Frontend
@@ -32,11 +44,12 @@ Modular monolith with logical separation:
 ## Directory Structure
 
 ```
-erp-suite/
-├── frontend/          # Next.js App Router
-├── backend/           # FastAPI
+klyron-erp/
+├── frontend/          # Next.js App Router → Netlify
+├── backend/           # FastAPI → VPS (/var/www/api-klyron)
 ├── docs/              # Documentation
-└── docker-compose.yml # Local development
+├── DEPLOYMENT.md      # Deployment summary
+└── VPS_SETUP.md       # Full VPS guide
 ```
 
 ## API Convention

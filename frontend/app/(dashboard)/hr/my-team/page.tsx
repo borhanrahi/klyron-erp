@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { apiGet } from "@/lib/api";
 import {
   UserCog,
@@ -198,7 +199,7 @@ export default function MyTeamPage() {
       {activeTab === "members" && (
         <div className="rounded-2xl border border-border bg-card shadow-sm">
           {loading ? (
-            <div className="py-12 text-center text-muted-foreground text-sm">Loading...</div>
+            <LoadingSkeleton variant="table" />
           ) : directReports.length === 0 ? (
             <div className="py-12 text-center">
               <Users className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />

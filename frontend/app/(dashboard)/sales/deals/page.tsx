@@ -10,13 +10,13 @@ import {
   Plus,
   Eye,
   Trash2,
-  Loader2,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
 import { apiGet, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 
 interface Deal {
   id: number;
@@ -183,10 +183,7 @@ export default function DealsListPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <span className="ml-2 text-sm text-muted-foreground">Loading deals...</span>
-          </div>
+          <LoadingSkeleton variant="table" />
         ) : (
           <>
             <div className="overflow-x-auto">

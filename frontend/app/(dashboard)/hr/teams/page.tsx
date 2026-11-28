@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { apiGet, apiPost, apiPut, apiDelete } from "@/lib/api";
 import { useConfirm, ConfirmModal } from "@/components/common/ConfirmModal";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import {
   GitBranch,
   Search,
@@ -280,7 +281,7 @@ export default function TeamsPage() {
         {/* Teams Grid */}
         <div className="p-4">
           {loading ? (
-            <div className="py-12 text-center text-muted-foreground text-sm">Loading teams...</div>
+            <LoadingSkeleton variant="cards" />
           ) : teams.length === 0 ? (
             <div className="py-12 text-center">
               <GitBranch className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />
