@@ -16,6 +16,7 @@ interface Notification {
   type: string;
   title: string;
   message: string;
+  link?: string | null;
   entity_type: string | null;
   entity_id: number | null;
   is_read: boolean;
@@ -45,6 +46,45 @@ function notifIcon(type: string) {
   if (type === "warning" || type === "error") return <AlertTriangle className="h-4 w-4 text-warning" />;
   if (type === "message") return <MessageSquare className="h-4 w-4 text-info" />;
   return <Info className="h-4 w-4 text-primary" />;
+}
+
+const entityRoutes: Record<string, (id: number) => string> = {
+  sales_order: (id) => `/sales/orders/${id}`,
+  order: (id) => `/sales/orders/${id}`,
+  invoice: (id) => `/finance/invoices/${id}`,
+  lead: (id) => `/sales/leads/${id}`,
+  deal: (id) => `/sales/deals/${id}`,
+  customer: (id) => `/sales/customers/${id}`,
+  ticket: (id) => `/support/tickets/${id}`,
+  employee: (id) => `/hr/employees/${id}`,
+  item: (id) => `/inventory/items/${id}`,
+  purchase_order: (id) => `/procurement/purchase-orders/${id}`,
+  project: (id) => `/projects/projects/${id}`,
+  task: (id) => `/projects/tasks/${id}`,
+};
+
+/** Where a notification should take the user when clicked. */
+function notificationTarget(n: Notification): string {
+  if (n.link?.startsWith("/")) return n.link;
+  if (n.entity_type && n.entity_id && entityRoutes[n.entity_type]) {
+    return entityRoutes[n.entity_type](n.entity_id);
+  }
+  const text = `${n.title} ${n.message}`.toLowerCase();
+  const rules: [RegExp, string][] = [
+    [/stock|inventory|warehouse/, "/inventory/stock"],
+    [/order/, "/sales/orders"],
+    [/invoice|payment|receivable/, "/finance/invoices"],
+    [/lead/, "/sales/leads"],
+    [/deal/, "/sales/deals"],
+    [/ticket|support/, "/support/tickets"],
+    [/leave|attendance/, "/ess/leave"],
+    [/payroll|salary|expense/, "/finance/expenses"],
+    [/employee|hr/, "/hr/employees"],
+  ];
+  for (const [pattern, href] of rules) {
+    if (pattern.test(text)) return href;
+  }
+  return "/settings/notifications";
 }
 
 export function TopNav({ onMenuToggle }: { onMenuToggle?: () => void }) {
@@ -234,7 +274,12 @@ export function TopNav({ onMenuToggle }: { onMenuToggle?: () => void }) {
                       <button
                         key={n.id}
                         type="button"
-                        onClick={() => { if (!n.is_read) markAsRead(n.id); }}
+                        onClick={() => {
+                          if (!n.is_read) void markAsRead(n.id);
+                          setNotifOpen(false);
+                          router.push(notificationTarget(n));
+                        }}
+                        aria-label={`Open ${n.title}`}
                         className={`flex w-full items-start gap-3 border-b border-border px-4 py-3 text-left transition-colors last:border-0 hover:bg-muted ${
                           n.is_read ? "" : "bg-primary/[0.04]"
                         }`}
@@ -249,6 +294,7 @@ export function TopNav({ onMenuToggle }: { onMenuToggle?: () => void }) {
                             <Clock className="h-3 w-3" /> {timeAgo(n.created_at)}
                           </span>
                         </span>
+                        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
                       </button>
                     ))
                   )}
