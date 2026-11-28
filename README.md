@@ -2,7 +2,7 @@
 
 Full-stack ERP system built with Next.js 16 and FastAPI.
 
-**Repository:** [github.com/borhanrahi/klyron-erp](https://github.com/borhanrahi/klyron-erp)
+**Repository:** [github.com/borhanrahi/klyron-erp](https://github.com/borhanrahi/klyron-erp) - Maintained by [@borhanrahi](https://github.com/borhanrahi)
 
 ## Hosted services
 
