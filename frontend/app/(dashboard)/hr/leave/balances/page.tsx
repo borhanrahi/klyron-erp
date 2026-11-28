@@ -1,126 +1,99 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
-import { StatusBadge } from "@/components/common/StatusBadge";
-import {
-  CalendarDays,
-  Search,
-  Download,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { apiGet } from "@/lib/api";
+import { CalendarDays, Search, ChevronLeft, ChevronRight } from "lucide-react";
 
-const leaveBalances = [
-  { employee: "Sarah Chen", avatar: "SC", department: "Engineering", annual: { total: 20, used: 8, balance: 12 }, sick: { total: 10, used: 2, balance: 8 }, personal: { total: 5, used: 1, balance: 4 }, unpaid: { used: 0 } },
-  { employee: "Mike Johnson", avatar: "MJ", department: "Marketing", annual: { total: 20, used: 12, balance: 8 }, sick: { total: 10, used: 4, balance: 6 }, personal: { total: 5, used: 2, balance: 3 }, unpaid: { used: 0 } },
-  { employee: "Emily Davis", avatar: "ED", department: "Product", annual: { total: 20, used: 15, balance: 5 }, sick: { total: 10, used: 1, balance: 9 }, personal: { total: 5, used: 3, balance: 2 }, unpaid: { used: 1 } },
-  { employee: "David Park", avatar: "DP", department: "Engineering", annual: { total: 20, used: 6, balance: 14 }, sick: { total: 10, used: 0, balance: 10 }, personal: { total: 5, used: 0, balance: 5 }, unpaid: { used: 0 } },
-  { employee: "Alex Kim", avatar: "AK", department: "DevOps", annual: { total: 20, used: 10, balance: 10 }, sick: { total: 10, used: 3, balance: 7 }, personal: { total: 5, used: 2, balance: 3 }, unpaid: { used: 2 } },
-  { employee: "Rachel Martinez", avatar: "RM", department: "HR", annual: { total: 20, used: 7, balance: 13 }, sick: { total: 10, used: 1, balance: 9 }, personal: { total: 5, used: 1, balance: 4 }, unpaid: { used: 0 } },
-  { employee: "James Wilson", avatar: "JW", department: "Finance", annual: { total: 20, used: 5, balance: 15 }, sick: { total: 10, used: 0, balance: 10 }, personal: { total: 5, used: 0, balance: 5 }, unpaid: { used: 0 } },
-  { employee: "Lisa Thompson", avatar: "LT", department: "Design", annual: { total: 20, used: 18, balance: 2 }, sick: { total: 10, used: 5, balance: 5 }, personal: { total: 5, used: 4, balance: 1 }, unpaid: { used: 3 } },
-];
+interface Balance {
+  id: number;
+  employee_id: number;
+  leave_type_id: number | null;
+  year: number;
+  type: string;
+  entitled: number;
+  used: number;
+  remaining: number;
+  carried_forward: number;
+}
+interface Employee { id: number; full_name: string | null; department_name: string | null; }
+interface Page<T> { items: T[]; total: number; page: number; pages: number; }
+
+const PER_PAGE = 15;
 
 export default function LeaveBalancesPage() {
-  const [searchTerm, setSearchTerm] = useState("");
+  const [items, setItems] = useState<Balance[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const filtered = leaveBalances.filter((b) =>
-    b.employee.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    b.department.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    const params: Record<string, string> = { page: String(page), per_page: String(PER_PAGE) };
+    if (search) params.search = search;
+    try {
+      const res = await apiGet<Page<Balance>>("/hr/leave-balances", params);
+      setItems(res.items || []); setTotal(res.total || 0); setPages(res.pages || 1);
+    } catch { setItems([]); setError("Could not load leave balances."); }
+    finally { setLoading(false); }
+  }, [page, search]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    apiGet<Page<Employee>>("/hr/employees?per_page=100").then((res) => { if (active) setEmployees(res.items || []); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const employee = (id: number) => employees.find((e) => e.id === id);
 
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Leave Balances"
-        description="View employee leave balances and entitlements."
-        breadcrumbs={[
-          { label: "HRM", href: "/hr" },
-          { label: "Leave", href: "/hr/leaves" },
-          { label: "Balances" },
-        ]}
+        description="Entitlements and remaining leave recorded per employee."
+        breadcrumbs={[{ label: "HRM", href: "/hr" }, { label: "Leave", href: "/hr/leaves" }, { label: "Balances" }]}
         icon={<CalendarDays className="h-6 w-6 text-primary" />}
-        actions={
-          <button className="border border-border bg-muted text-foreground px-4 py-2 rounded-lg font-medium transition-all hover:bg-muted/80 flex items-center gap-2">
-            <Download className="h-4 w-4" />
-            Export
-          </button>
-        }
       />
 
-      <div className="rounded-2xl border border-border bg-card shadow-sm">
-        <div className="p-4 border-b border-border">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search by employee or department..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-            />
+      {error && <div className="panel border-danger/30 p-4 text-sm text-danger">{error} <button type="button" className="btn btn-secondary ml-3" onClick={() => void load()}>Retry</button></div>}
+
+      <div className="panel overflow-hidden">
+        <div className="border-b border-border p-4">
+          <div className="relative max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input className="field pl-10" placeholder="Search leave type…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
+        </div>
+        {loading ? <LoadingSkeleton variant="table" rows={6} /> : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead><tr><th>Employee</th><th className="hidden md:table-cell">Leave type</th><th className="hidden lg:table-cell">Year</th><th className="text-right">Entitled</th><th className="text-right">Used</th><th className="text-right">Remaining</th><th className="hidden xl:table-cell text-right">Carried</th></tr></thead>
+              <tbody>
+                {items.map((b) => (
+                  <tr key={b.id}>
+                    <td><span className="font-medium">{employee(b.employee_id)?.full_name || `Employee #${b.employee_id}`}</span><span className="block text-xs text-muted-foreground">{employee(b.employee_id)?.department_name || "—"}</span></td>
+                    <td className="hidden md:table-cell text-muted-foreground capitalize">{b.type}</td>
+                    <td className="hidden lg:table-cell num text-muted-foreground">{b.year}</td>
+                    <td className="num text-right text-muted-foreground">{b.entitled}</td>
+                    <td className="num text-right">{b.used}</td>
+                    <td className={`num text-right font-semibold ${b.remaining <= 2 ? "text-danger" : "text-success"}`}>{b.remaining}</td>
+                    <td className="hidden xl:table-cell num text-right text-muted-foreground">{b.carried_forward}</td>
+                  </tr>
+                ))}
+                {items.length === 0 && <tr><td colSpan={7} className="py-12 text-center text-sm text-muted-foreground">No leave balances found.</td></tr>}
+              </tbody>
+            </table>
           </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Employee</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden md:table-cell">Department</th>
-                <th className="text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4" colSpan={3}>Annual Leave</th>
-                <th className="text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4" colSpan={3}>Sick Leave</th>
-                <th className="text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4" colSpan={2}>Personal</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Unpaid</th>
-              </tr>
-              <tr className="border-b border-border">
-                <th></th>
-                <th className="hidden md:table-cell"></th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Used</th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Balance</th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Total</th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Used</th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Balance</th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Total</th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Used</th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Balance</th>
-                <th className="text-center text-[10px] font-medium text-muted-foreground py-2 px-2">Used</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {filtered.map((b) => (
-                <tr key={b.employee} className="hover:bg-muted/5 transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">{b.avatar}</div>
-                      <span className="text-sm font-medium">{b.employee}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 hidden md:table-cell">
-                    <span className="text-sm text-muted-foreground">{b.department}</span>
-                  </td>
-                  <td className="py-3 px-4 text-center"><span className="text-sm">{b.annual.used}</span></td>
-                  <td className="py-3 px-4 text-center"><span className={`text-sm font-medium ${b.annual.balance <= 3 ? 'text-danger' : 'text-success'}`}>{b.annual.balance}</span></td>
-                  <td className="py-3 px-4 text-center"><span className="text-sm text-muted-foreground">{b.annual.total}</span></td>
-                  <td className="py-3 px-4 text-center"><span className="text-sm">{b.sick.used}</span></td>
-                  <td className="py-3 px-4 text-center"><span className="text-sm font-medium text-success">{b.sick.balance}</span></td>
-                  <td className="py-3 px-4 text-center"><span className="text-sm text-muted-foreground">{b.sick.total}</span></td>
-                  <td className="py-3 px-4 text-center"><span className="text-sm">{b.personal.used}</span></td>
-                  <td className="py-3 px-4 text-center"><span className="text-sm font-medium text-success">{b.personal.balance}</span></td>
-                  <td className="py-3 px-4 text-center"><span className="text-sm text-muted-foreground">{b.unpaid.used}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="p-4 border-t border-border flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">Showing {filtered.length} of {leaveBalances.length} employees</p>
+        )}
+        <div className="flex items-center justify-between gap-3 border-t border-border p-4">
+          <p className="text-xs text-muted-foreground">Showing {items.length} of {total} balance records</p>
           <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><ChevronLeft className="h-4 w-4" /></button>
-            <button className="px-3 py-1 bg-primary text-white rounded-lg text-sm font-medium">1</button>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><ChevronRight className="h-4 w-4" /></button>
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></button>
+            <span className="num text-xs text-muted-foreground">{page} / {pages}</span>
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></button>
           </div>
         </div>
       </div>

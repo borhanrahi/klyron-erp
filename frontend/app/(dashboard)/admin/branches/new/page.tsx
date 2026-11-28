@@ -1,20 +1,57 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { PageHeader } from "@/components/common/PageHeader";
-import {
-  Building2,
-  ArrowLeft,
-  Save,
-  MapPin,
-  Phone,
-  Mail,
-  User,
-} from "lucide-react";
+import { apiGet, apiPost } from "@/lib/api";
+import { Building2, ArrowLeft, AlertCircle } from "lucide-react";
+
+interface UserOption {
+  id: number;
+  full_name: string;
+}
 
 export default function NewBranchPage() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [address, setAddress] = useState("");
+  const [managerId, setManagerId] = useState("");
+  const [isActive, setIsActive] = useState(true);
+  const [users, setUsers] = useState<UserOption[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiGet<{ items: UserOption[] }>("/admin/users", { per_page: "100" })
+      .then((res) => setUsers(res.items || []))
+      .catch(() => setUsers([]));
+  }, []);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!name.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await apiPost("/admin/branches", {
+        name: name.trim(),
+        code: code.trim() || null,
+        address: address.trim() || null,
+        manager_id: managerId ? Number(managerId) : null,
+        is_active: isActive,
+      });
+      router.push("/admin/branches");
+      router.refresh();
+    } catch {
+      setError("Could not create the branch. Check the fields and try again.");
+      setSaving(false);
+    }
+  };
+
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Add New Branch"
         description="Set up a new office location or branch."
@@ -25,106 +62,57 @@ export default function NewBranchPage() {
         ]}
         icon={<Building2 className="h-6 w-6 text-primary" />}
         actions={
-          <a
-            href="/admin/branches"
-            className="border border-border bg-muted text-foreground px-4 py-2 rounded-lg font-medium transition-all hover:bg-muted/80 flex items-center gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Branches
-          </a>
+          <Link href="/admin/branches" className="btn btn-secondary">
+            <ArrowLeft className="h-4 w-4" /> Back to branches
+          </Link>
         }
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <h3 className="text-lg font-semibold mb-4">Branch Information</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Branch Name *</label>
-                <input type="text" placeholder="e.g., West Coast Office" className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Branch Code *</label>
-                <input type="text" placeholder="e.g., WCO" className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Manager</label>
-                <select className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-                  <option value="">Select manager</option>
-                  <option value="sarah">Sarah Chen</option>
-                  <option value="mike">Mike Johnson</option>
-                  <option value="emma">Emma Wilson</option>
-                  <option value="david">David Kim</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Phone</label>
-                <input type="tel" placeholder="+1 (555) 000-0000" className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Email</label>
-                <input type="email" placeholder="branch@klyron.com" className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <h3 className="text-lg font-semibold mb-4">Address</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Street Address *</label>
-                <input type="text" placeholder="123 Main Street" className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">City *</label>
-                <input type="text" placeholder="San Francisco" className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">State / Province</label>
-                <input type="text" placeholder="California" className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Postal Code</label>
-                <input type="text" placeholder="94105" className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Country *</label>
-                <select className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-                  <option value="">Select country</option>
-                  <option value="US">United States</option>
-                  <option value="CA">Canada</option>
-                  <option value="GB">United Kingdom</option>
-                  <option value="SG">Singapore</option>
-                </select>
-              </div>
-            </div>
-          </div>
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+          <AlertCircle className="h-4 w-4" /> {error}
         </div>
+      )}
 
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <h3 className="text-lg font-semibold mb-4">Branch Summary</h3>
-            <div className="space-y-3">
-              {[
-                { label: "Status", value: "Active" },
-                { label: "Employees", value: "0 (initial)" },
-                { label: "Timezone", value: "Local" },
-              ].map((item) => (
-                <div key={item.label} className="flex justify-between py-2 border-b border-border/50 last:border-0">
-                  <span className="text-sm text-muted-foreground">{item.label}</span>
-                  <span className="text-sm font-medium">{item.value}</span>
-                </div>
+      <form onSubmit={submit} className="panel max-w-3xl space-y-5 p-6">
+        <div>
+          <h2 className="text-base font-semibold">Branch information</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Fields marked * are required.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-muted-foreground">Branch name *</label>
+            <input id="name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. West Coast Office" required />
+          </div>
+          <div>
+            <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-muted-foreground">Code</label>
+            <input id="code" className="field" value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. WCO" />
+          </div>
+          <div>
+            <label htmlFor="manager" className="mb-1.5 block text-sm font-medium text-muted-foreground">Manager</label>
+            <select id="manager" className="field" value={managerId} onChange={(e) => setManagerId(e.target.value)}>
+              <option value="">Unassigned</option>
+              {users.map((user) => (
+                <option key={user.id} value={user.id}>{user.full_name}</option>
               ))}
-            </div>
+            </select>
           </div>
-
-          <button className="w-full bg-primary text-white px-4 py-3 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 flex items-center justify-center gap-2">
-            <Save className="h-4 w-4" />
-            Create Branch
-          </button>
+          <div className="sm:col-span-2">
+            <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-muted-foreground">Address</label>
+            <input id="address" className="field" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street, city, country" />
+          </div>
         </div>
-      </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="accent-primary" />
+          Active branch
+        </label>
+        <div className="flex gap-2 border-t border-border pt-4">
+          <button type="submit" disabled={saving || !name.trim()} className="btn btn-primary">
+            {saving ? "Creating…" : "Create branch"}
+          </button>
+          <Link href="/admin/branches" className="btn btn-secondary">Cancel</Link>
+        </div>
+      </form>
     </div>
   );
 }

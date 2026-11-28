@@ -1,204 +1,176 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import {
-  CreditCard,
-  Download,
-  Receipt,
-  Check,
-  ArrowRight,
-  Calendar,
-  DollarSign,
-  Users,
-  HardDrive,
-} from "lucide-react";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { apiGet, apiPut } from "@/lib/api";
+import { CreditCard, Download, Receipt, Check, ArrowRight, Users, HardDrive, GitBranch, X } from "lucide-react";
 
-const planData = {
-  name: "Business Pro",
-  price: "$79",
-  period: "month",
-  status: "Active",
-  statusVariant: "success" as const,
-  nextBilling: "Jul 15, 2024",
-  paymentMethod: "Visa ending in 4242",
-};
+interface Subscription {
+  id: number;
+  plan_id: number | null;
+  status: string;
+  started_at: string | null;
+  expires_at: string | null;
+  auto_renew: boolean;
+}
+interface Plan {
+  id: number;
+  name: string;
+  price_monthly: number;
+  price_yearly: number;
+  max_users: number;
+  max_branches: number;
+  max_storage: number;
+  features_json: Record<string, unknown>;
+  is_active: boolean;
+}
+interface Payment {
+  id: number;
+  subscription_id: number | null;
+  gateway: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  paid_at: string | null;
+  receipt_url: string | null;
+  created_at: string;
+}
+interface Page<T> { items: T[]; total: number; }
+interface Response<T> { data: T }
 
-const usage = [
-  { label: "Users", used: 42, limit: 50, icon: Users },
-  { label: "Storage", used: 12.5, limit: 50, unit: "GB", icon: HardDrive },
-  { label: "API Calls", used: 45000, limit: 100000, icon: Receipt },
-];
-
-const invoices = [
-  { id: "INV-2024-006", date: "Jun 15, 2024", amount: "$79.00", status: "Paid", statusVariant: "success" as const },
-  { id: "INV-2024-005", date: "May 15, 2024", amount: "$79.00", status: "Paid", statusVariant: "success" as const },
-  { id: "INV-2024-004", date: "Apr 15, 2024", amount: "$79.00", status: "Paid", statusVariant: "success" as const },
-  { id: "INV-2024-003", date: "Mar 15, 2024", amount: "$79.00", status: "Paid", statusVariant: "success" as const },
-  { id: "INV-2024-002", date: "Feb 15, 2024", amount: "$79.00", status: "Paid", statusVariant: "success" as const },
-  { id: "INV-2024-001", date: "Jan 15, 2024", amount: "$79.00", status: "Paid", statusVariant: "success" as const },
-];
-
-const plans = [
-  { name: "Starter", price: "$29", period: "month", features: ["5 Users", "10GB Storage", "Basic Reports", "Email Support"] },
-  { name: "Business Pro", price: "$79", period: "month", features: ["50 Users", "50GB Storage", "Advanced Reports", "Priority Support", "API Access"], current: true },
-  { name: "Enterprise", price: "$199", period: "month", features: ["Unlimited Users", "200GB Storage", "Custom Reports", "24/7 Support", "API Access", "Custom Integrations"] },
-];
+const fmt = (v?: string | null) => v ? new Date(v).toLocaleDateString() : "—";
+const money = (v: number, currency = "USD") => v.toLocaleString(undefined, { style: "currency", currency, maximumFractionDigits: 2 });
+const variant = (s: string) => s === "active" ? "success" : s === "cancelled" || s === "expired" ? "danger" : "warning";
 
 export default function BillingPage() {
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [employeeTotal, setEmployeeTotal] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showPlans, setShowPlans] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  async function load() {
+    setLoading(true); setError("");
+    try {
+      const [subRes, planRes, payRes, empRes] = await Promise.all([
+        apiGet<Page<Subscription>>("/subscriptions/?per_page=25"),
+        apiGet<Page<Plan>>("/subscriptions/plans?per_page=100"),
+        apiGet<Page<Payment>>("/subscriptions/payments/list?per_page=25"),
+        apiGet<Page<unknown>>("/hr/employees?per_page=1"),
+      ]);
+      setSubscriptions(subRes.items || []); setPlans(planRes.items || []); setPayments(payRes.items || []); setEmployeeTotal(empRes.total ?? null);
+    } catch { setError("Could not load billing data."); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { void load(); }, []);
+
+  const subscription = subscriptions.find((s) => s.status === "active") || subscriptions[0] || null;
+  const plan = plans.find((p) => p.id === subscription?.plan_id) || null;
+  const latestPayment = payments[0] || null;
+  const features = plan ? Object.entries(plan.features_json || {}).filter(([, v]) => typeof v === "string" || typeof v === "number" || typeof v === "boolean") : [];
+
+  async function switchPlan(planId: number) {
+    if (!subscription) return;
+    setSaving(true); setError("");
+    try { await apiPut(`/subscriptions/${subscription.id}`, { plan_id: planId }); setShowPlans(false); await load(); }
+    catch { setError("Could not change the plan."); }
+    finally { setSaving(false); }
+  }
+
+  async function cancel() {
+    if (!subscription || !window.confirm("Cancel this subscription?")) return;
+    setSaving(true); setError("");
+    try { await apiPut(`/subscriptions/${subscription.id}`, { status: "cancelled", auto_renew: false }); await load(); }
+    catch { setError("Could not cancel the subscription."); }
+    finally { setSaving(false); }
+  }
+
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Billing & Subscription"
-        description="Manage your subscription plan, payment method, and invoices."
+        description="Subscription, plan and payment records."
+        breadcrumbs={[{ label: "Settings", href: "/settings" }, { label: "Billing" }]}
         icon={<CreditCard className="h-6 w-6 text-primary" />}
-        breadcrumbs={[
-          { label: "Settings", href: "/settings" },
-          { label: "Billing" },
-        ]}
       />
 
-      {/* Current Plan */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center gap-6">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <h3 className="text-xl font-bold">{planData.name}</h3>
-              <StatusBadge status={planData.status} variant={planData.statusVariant} />
-            </div>
-            <p className="text-3xl font-bold mb-1">
-              {planData.price}<span className="text-sm font-normal text-muted-foreground">/{planData.period}</span>
-            </p>
-            <p className="text-sm text-muted-foreground">Next billing: {planData.nextBilling}</p>
-          </div>
-          <div className="flex gap-3">
-            <button className="border border-border bg-muted text-foreground px-4 py-2 rounded-lg font-medium transition-all hover:bg-muted/80 flex items-center gap-2">
-              Change Plan
-            </button>
-            <button className="border border-danger/30 bg-danger/10 text-danger px-4 py-2 rounded-lg font-medium transition-all hover:bg-danger/20 flex items-center gap-2">
-              Cancel
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Usage */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {usage.map((item) => {
-          const percentage = typeof item.limit === "number" ? Math.round((item.used / item.limit) * 100) : 0;
-          return (
-            <div key={item.label} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-sm text-muted-foreground">{item.label}</p>
-                <item.icon className="h-4 w-4 text-muted-foreground" />
+      {loading ? <LoadingSkeleton variant="page" /> : error ? (
+        <div className="panel border-danger/30 p-4 text-sm text-danger">{error} <button type="button" className="btn btn-secondary ml-3" onClick={() => void load()}>Retry</button></div>
+      ) : (
+        <>
+          <div className="panel p-6">
+            {subscription ? (
+              <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+                <div>
+                  <div className="mb-2 flex items-center gap-3"><h3 className="text-xl font-bold">{plan?.name || `Plan #${subscription.plan_id ?? "—"}`}</h3><StatusBadge status={subscription.status} variant={variant(subscription.status)} /></div>
+                  <p className="num text-3xl font-bold">{plan ? money(plan.price_monthly) : "—"}<span className="text-sm font-normal text-muted-foreground">/month</span></p>
+                  <p className="mt-1 text-sm text-muted-foreground">Started: {fmt(subscription.started_at)} · Expires: {fmt(subscription.expires_at)}</p>
+                  <p className="text-sm text-muted-foreground">Auto-renew: {subscription.auto_renew ? "On" : "Off"}</p>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" className="btn btn-secondary" onClick={() => setShowPlans((v) => !v)}>Change Plan</button>
+                  {subscription.status !== "cancelled" && <button type="button" className="btn btn-danger" disabled={saving} onClick={() => void cancel()}>Cancel</button>}
+                </div>
               </div>
-              <p className="text-2xl font-bold">
-                {typeof item.used === "number" && item.used > 1000
-                  ? `${(item.used / 1000).toFixed(0)}K`
-                  : item.used}
-                <span className="text-sm font-normal text-muted-foreground">
-                  {item.unit ? ` ${item.unit}` : ""} / {typeof item.limit === "number" && item.limit > 1000 ? `${(item.limit / 1000).toFixed(0)}K` : item.limit}{item.unit ? ` ${item.unit}` : ""}
-                </span>
-              </p>
-              <div className="mt-3 h-2 bg-muted rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${percentage > 80 ? "bg-danger" : percentage > 60 ? "bg-warning" : "bg-primary"}`}
-                  style={{ width: `${percentage}%` }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Payment Method */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="text-lg font-semibold mb-4">Payment Method</h3>
-        <div className="flex items-center justify-between p-4 bg-muted/50 rounded-xl">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-8 rounded bg-primary/20 flex items-center justify-center">
-              <CreditCard className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm font-medium">{planData.paymentMethod}</p>
-              <p className="text-xs text-muted-foreground">Expires 12/2026</p>
-            </div>
+            ) : (
+              <div className="py-6 text-center"><p className="text-sm text-muted-foreground">No subscription is recorded for this workspace.</p></div>
+            )}
           </div>
-          <button className="border border-border bg-muted text-foreground px-3 py-1.5 rounded-lg text-sm font-medium transition-all hover:bg-muted/80">
-            Update
-          </button>
-        </div>
-      </div>
 
-      {/* Available Plans */}
-      <div>
-        <h3 className="text-lg font-semibold mb-4">Available Plans</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {plans.map((plan) => (
-            <div key={plan.name} className={`rounded-2xl border p-6 shadow-sm ${plan.current ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
-              {plan.current && (
-                <StatusBadge status="Current Plan" variant="primary" />
-              )}
-              <h4 className="text-lg font-bold mt-2">{plan.name}</h4>
-              <p className="text-2xl font-bold mt-1">
-                {plan.price}<span className="text-sm font-normal text-muted-foreground">/{plan.period}</span>
-              </p>
-              <ul className="space-y-2 mt-4 mb-6">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-center gap-2 text-sm">
-                    <Check className="h-4 w-4 text-success" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              {!plan.current && (
-                <button className="w-full bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 flex items-center justify-center gap-2">
-                  Switch Plan
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Invoice History */}
-      <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-border">
-          <h3 className="text-lg font-semibold">Invoice History</h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-6">Invoice</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-6 hidden md:table-cell">Date</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-6">Amount</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-6">Status</th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-6">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {invoices.map((invoice) => (
-                <tr key={invoice.id} className="hover:bg-muted/5 transition-colors">
-                  <td className="py-3 px-6 text-sm font-medium">{invoice.id}</td>
-                  <td className="py-3 px-6 hidden md:table-cell text-sm text-muted-foreground">{invoice.date}</td>
-                  <td className="py-3 px-6 text-sm font-medium">{invoice.amount}</td>
-                  <td className="py-3 px-6">
-                    <StatusBadge status={invoice.status} variant={invoice.statusVariant} />
-                  </td>
-                  <td className="py-3 px-6 text-right">
-                    <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
-                      <Download className="h-4 w-4" />
-                    </button>
-                  </td>
-                </tr>
+          {showPlans && plans.length > 0 && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              {plans.filter((p) => p.is_active).map((p) => (
+                <div key={p.id} className={`panel p-6 ${p.id === subscription?.plan_id ? "border-primary" : ""}`}>
+                  <h4 className="text-lg font-bold">{p.name}</h4><p className="num mt-1 text-2xl font-bold">{money(p.price_monthly)}<span className="text-sm font-normal text-muted-foreground">/month</span></p>
+                  <ul className="mt-4 mb-6 space-y-2">{features.length > 0 ? features.map(([k, v]) => <li key={k} className="flex items-center gap-2 text-sm"><Check className="h-4 w-4 text-success" />{k}: {String(v)}</li>) : <li className="text-sm text-muted-foreground">No features listed</li>}</ul>
+                  <button type="button" className="btn btn-primary w-full" disabled={saving || p.id === subscription?.plan_id} onClick={() => void switchPlan(p.id)}>{p.id === subscription?.plan_id ? "Current plan" : "Switch plan"} <ArrowRight className="h-4 w-4" /></button>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="panel p-5"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">Employees</p><Users className="h-4 w-4 text-muted-foreground" /></div><p className="num mt-2 text-2xl font-bold">{employeeTotal ?? "—"}<span className="text-sm font-normal text-muted-foreground"> / {plan?.max_users ?? "—"}</span></p><p className="mt-1 text-xs text-muted-foreground">Plan user allowance</p></div>
+            <div className="panel p-5"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">Branch allowance</p><GitBranch className="h-4 w-4 text-muted-foreground" /></div><p className="num mt-2 text-2xl font-bold">{plan?.max_branches ?? "—"}</p><p className="mt-1 text-xs text-muted-foreground">From current plan</p></div>
+            <div className="panel p-5"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">Storage allowance</p><HardDrive className="h-4 w-4 text-muted-foreground" /></div><p className="num mt-2 text-2xl font-bold">{plan ? `${plan.max_storage} MB` : "—"}</p><p className="mt-1 text-xs text-muted-foreground">From current plan</p></div>
+          </div>
+
+          <div className="panel p-6">
+            <h3 className="mb-4 text-lg font-semibold">Payment method</h3>
+            {latestPayment ? (
+              <div className="flex items-center justify-between gap-4 rounded-xl bg-muted/50 p-4">
+                <div className="flex items-center gap-4"><span className="flex h-8 w-12 items-center justify-center rounded bg-primary/20 text-primary"><CreditCard className="h-5 w-5" /></span><div><p className="text-sm font-medium">{latestPayment.gateway || "Gateway not recorded"}</p><p className="text-xs text-muted-foreground">Last payment: {money(latestPayment.amount, latestPayment.currency)} on {fmt(latestPayment.paid_at || latestPayment.created_at)}</p></div></div>
+                {latestPayment.receipt_url && <a href={latestPayment.receipt_url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Receipt <Download className="h-4 w-4" /></a>}
+              </div>
+            ) : <p className="text-sm text-muted-foreground">No payment records found.</p>}
+          </div>
+
+          <div className="panel overflow-hidden">
+            <div className="border-b border-border p-6"><h3 className="text-lg font-semibold">Payment history</h3></div>
+            <div className="overflow-x-auto"><table className="data-table">
+              <thead><tr><th>Payment</th><th className="hidden md:table-cell">Date</th><th className="hidden lg:table-cell">Gateway</th><th>Amount</th><th>Status</th><th className="text-right">Receipt</th></tr></thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={p.id}>
+                    <td><span className="num font-medium">#{p.id}</span><span className="block text-xs text-muted-foreground">Subscription {p.subscription_id ? `#${p.subscription_id}` : "—"}</span></td>
+                    <td className="hidden md:table-cell text-muted-foreground">{fmt(p.paid_at || p.created_at)}</td>
+                    <td className="hidden lg:table-cell text-muted-foreground">{p.gateway || "—"}</td>
+                    <td className="num font-medium">{money(p.amount, p.currency)}</td>
+                    <td><StatusBadge status={p.status} variant={p.status === "paid" ? "success" : p.status === "failed" ? "danger" : "warning"} /></td>
+                    <td className="text-right">{p.receipt_url ? <a href={p.receipt_url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost h-8 w-8 px-0" aria-label="Download receipt"><Download className="h-4 w-4" /></a> : <span className="text-xs text-muted-foreground">—</span>}</td>
+                  </tr>
+                ))}
+                {payments.length === 0 && <tr><td colSpan={6} className="py-12 text-center text-sm text-muted-foreground"><Receipt className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />No payments recorded.</td></tr>}
+              </tbody>
+            </table></div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

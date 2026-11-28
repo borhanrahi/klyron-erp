@@ -111,7 +111,7 @@ export default function CreateSalesOrderPage() {
                 required
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
-                placeholder="e.g. SO-2024-001"
+                placeholder={`e.g. SO-${new Date().getFullYear()}-001`}
                 className="w-full px-3 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
               />
             </div>

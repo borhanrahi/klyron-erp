@@ -1,31 +1,16 @@
 "use client";
 
-import { PageHeader } from "@/components/common/PageHeader";
-import { KPICard } from "@/components/common/KPICard";
-import {
-  TrendingUp,
-  Users,
-  Target,
-  Award,
-  AlertTriangle,
-  Star,
-} from "lucide-react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PageHeader } from "@/components/common/PageHeader";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { apiGet } from "@/lib/api";
+import { TrendingUp, Users, Target, Award, Star } from "lucide-react";
 
-const kpis = [
-  { label: "Avg. Performance Score", value: "3.8", change: "+0.2 vs last Q", changeType: "up" as const, icon: <Star className="h-5 w-5" />, color: "primary" as const },
-  { label: "Reviews Completed", value: "89%", change: "132/148", changeType: "up" as const, icon: <Users className="h-5 w-5" />, color: "success" as const },
-  { label: "Top Performers", value: "24", change: "16.2% of workforce", changeType: "up" as const, icon: <Award className="h-5 w-5" />, color: "accent" as const },
-  { label: "Underperformers", value: "6", change: "4.1% of workforce", changeType: "down" as const, icon: <AlertTriangle className="h-5 w-5" />, color: "danger" as const },
-];
-
-const performanceDistribution = [
-  { rating: "Exceptional (5)", count: 12, percentage: 8, color: "bg-success" },
-  { rating: "Exceeds Expectations (4)", count: 36, percentage: 24, color: "bg-primary" },
-  { rating: "Meets Expectations (3)", count: 72, percentage: 49, color: "bg-info" },
-  { rating: "Needs Improvement (2)", count: 18, percentage: 12, color: "bg-warning" },
-  { rating: "Unsatisfactory (1)", count: 6, percentage: 4, color: "bg-danger" },
-];
+interface Review { id: number; employee_id: number; period: string | null; rating: number | null; status: string; created_at: string | null; }
+interface Kpi { id: number; name: string; status: string; }
+interface Employee { id: number; full_name: string | null; }
+interface Page<T> { items: T[]; total: number; }
 
 const quickLinks = [
   { label: "KPI Management", href: "/hr/performance/kpis", icon: <Target className="h-5 w-5" /> },
@@ -34,83 +19,104 @@ const quickLinks = [
 ];
 
 export default function PerformancePage() {
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [kpis, setKpis] = useState<Kpi[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [totalReviews, setTotalReviews] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      try {
+        const [reviewRes, kpiRes, employeeRes] = await Promise.all([
+          apiGet<Page<Review>>("/hr/performance-reviews?per_page=100"),
+          apiGet<Page<Kpi>>("/hr/kpis?per_page=100"),
+          apiGet<Page<Employee>>("/hr/employees?per_page=100"),
+        ]);
+        if (!active) return;
+        setReviews(reviewRes.items || []);
+        setTotalReviews(reviewRes.total || 0);
+        setKpis(kpiRes.items || []);
+        setEmployees(employeeRes.items || []);
+      } catch {
+        if (active) setError("Could not load performance data.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const nameOf = (id: number) => employees.find((e) => e.id === id)?.full_name || `Employee #${id}`;
+  const rated = reviews.filter((r) => typeof r.rating === "number");
+  const avg = rated.length ? (rated.reduce((n, r) => n + (r.rating || 0), 0) / rated.length).toFixed(1) : "—";
+  const buckets = [5, 4, 3, 2, 1].map((score) => ({ score, count: reviews.filter((r) => Math.round(r.rating || 0) === score).length }));
+  const maxBucket = Math.max(1, ...buckets.map((b) => b.count));
+
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Performance Management"
-        description="Track employee performance, KPIs, and reviews."
+        description="Performance reviews and KPIs recorded in the system."
         icon={<TrendingUp className="h-6 w-6 text-primary" />}
       />
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map((kpi) => (
-          <KPICard key={kpi.label} {...kpi} />
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-border bg-card shadow-sm p-6">
-          <h3 className="text-sm font-semibold mb-4">Performance Distribution</h3>
-          <div className="space-y-3">
-            {performanceDistribution.map((item) => (
-              <div key={item.rating}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-sm text-muted-foreground">{item.rating}</span>
-                  <span className="text-sm font-medium">{item.count} ({item.percentage}%)</span>
-                </div>
-                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                  <div className={`h-full ${item.color} rounded-full transition-all`} style={{ width: `${item.percentage}%` }} />
-                </div>
-              </div>
-            ))}
+      {loading ? <LoadingSkeleton variant="cards" /> : error ? (
+        <div className="panel border-danger/30 p-4 text-sm text-danger">{error}</div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="panel p-5"><p className="text-xs text-muted-foreground">Total reviews</p><p className="num mt-2 text-2xl font-bold">{totalReviews}</p></div>
+            <div className="panel p-5"><p className="text-xs text-muted-foreground">Completed (loaded)</p><p className="num mt-2 text-2xl font-bold text-success">{reviews.filter((r) => r.status === "completed").length}</p></div>
+            <div className="panel p-5"><p className="text-xs text-muted-foreground">Active KPIs</p><p className="num mt-2 text-2xl font-bold">{kpis.filter((k) => k.status === "active").length}</p></div>
+            <div className="panel p-5"><p className="text-xs text-muted-foreground">Average rating (rated reviews)</p><p className="num mt-2 text-2xl font-bold">{avg}</p></div>
           </div>
-        </div>
 
-        <div className="rounded-2xl border border-border bg-card shadow-sm p-6">
-          <h3 className="text-sm font-semibold mb-4">Quick Actions</h3>
-          <div className="space-y-3">
-            {quickLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="flex items-center gap-4 p-4 bg-muted rounded-xl hover:bg-muted/80 transition-colors"
-              >
-                <div className="p-3 bg-primary/10 rounded-xl text-primary">{link.icon}</div>
-                <div>
-                  <p className="text-sm font-semibold">{link.label}</p>
-                  <p className="text-xs text-muted-foreground">Manage {link.label.toLowerCase()}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-border bg-card shadow-sm">
-        <div className="p-4 border-b border-border">
-          <h3 className="text-sm font-semibold">Recent Performance Updates</h3>
-        </div>
-        <div className="divide-y divide-border/50">
-          {[
-            { employee: "Sarah Chen", avatar: "SC", action: "Score updated to 4.5/5", date: "Jun 18, 2024", type: "review" },
-            { employee: "Mike Johnson", avatar: "MJ", action: "KPI target achieved: 112%", date: "Jun 17, 2024", type: "kpi" },
-            { employee: "Emily Davis", avatar: "ED", action: "Appraisal scheduled for Jul 1", date: "Jun 16, 2024", type: "appraisal" },
-            { employee: "David Park", avatar: "DP", action: "360 review completed", date: "Jun 15, 2024", type: "review" },
-            { employee: "Alex Kim", avatar: "AK", action: "Performance improvement plan initiated", date: "Jun 14, 2024", type: "pip" },
-          ].map((item, i) => (
-            <div key={i} className="px-4 py-3 flex items-center justify-between hover:bg-muted/5 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">{item.avatar}</div>
-                <div>
-                  <p className="text-sm font-medium">{item.employee}</p>
-                  <p className="text-xs text-muted-foreground">{item.action}</p>
-                </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="panel p-6">
+              <h3 className="mb-4 text-sm font-semibold">Review rating distribution (loaded reviews)</h3>
+              <div className="space-y-3">
+                {buckets.map((b) => (
+                  <div key={b.score}>
+                    <div className="mb-1 flex items-center justify-between text-sm"><span className="text-muted-foreground">{b.score} / 5</span><span className="num font-medium">{b.count}</span></div>
+                    <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(b.count / maxBucket) * 100}%` }} /></div>
+                  </div>
+                ))}
+                {reviews.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No reviews recorded yet.</p>}
               </div>
-              <span className="text-xs text-muted-foreground">{item.date}</span>
             </div>
-          ))}
-        </div>
-      </div>
+            <div className="panel p-6">
+              <h3 className="mb-4 text-sm font-semibold">Quick actions</h3>
+              <div className="space-y-3">
+                {quickLinks.map((link) => (
+                  <Link key={link.href} href={link.href} className="flex items-center gap-4 rounded-xl bg-muted p-4 transition-colors hover:bg-muted/80">
+                    <span className="rounded-xl bg-primary/10 p-3 text-primary">{link.icon}</span>
+                    <span className="text-sm font-semibold">{link.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="panel overflow-hidden">
+            <div className="border-b border-border p-4"><h3 className="text-sm font-semibold">Latest reviews</h3></div>
+            <div className="divide-y divide-border">
+              {reviews.slice(0, 8).map((r) => (
+                <div key={r.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"><Star className="h-4 w-4" /></div>
+                    <div><p className="text-sm font-medium">{nameOf(r.employee_id)}</p><p className="text-xs text-muted-foreground">{r.period || "No period"} · {r.status}</p></div>
+                  </div>
+                  <span className="num text-sm text-muted-foreground">{r.rating === null ? "—" : `${r.rating}/5`}</span>
+                </div>
+              ))}
+              {reviews.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No performance reviews found.</p>}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

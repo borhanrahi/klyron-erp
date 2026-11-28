@@ -8,7 +8,7 @@ Full-stack ERP system built with Next.js 16 and FastAPI.
 
 | Service | URL / location | Notes |
 |---|---|---|
-| Web app | [https://klyron-erp.netlify.app](https://klyron-erp.netlify.app) | Netlify — frontend only, stays here |
+| Web app | [https://klyron-erp.netlify.app](https://klyron-erp.netlify.app) | Netlify ï¿½ frontend only, stays here |
 | API | [https://api-klyron.borhansoft.me](https://api-klyron.borhansoft.me) | VPS, deployed from `backend/` into `/var/www/api-klyron` |
 | API docs | [https://api-klyron.borhansoft.me/docs](https://api-klyron.borhansoft.me/docs) | FastAPI Swagger |
 | Database | Neon Postgres | Same database as before; set via `DATABASE_URL` |
@@ -279,9 +279,9 @@ klyron-erp/
 ### Backend (.env)
 
 ```env
-DATABASE_URL=postgresql+asyncpg://klyron_borhan:klyron123@localhost:5433/klyron_erp
+DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@<neon-host>/neondb?ssl=require
 REDIS_URL=redis://localhost:6379/0
-JWT_SECRET_KEY=your-secret-key
+JWT_SECRET_KEY=<generate-with-openssl-rand-hex-32>
 DEBUG=true
 ALLOWED_ORIGINS=["http://localhost:3000"]
 ```

@@ -1,154 +1,176 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import {
-  GraduationCap,
-  Search,
-  Plus,
-  Eye,
-  Edit,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Users,
-  Calendar,
-  Clock,
-} from "lucide-react";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { apiGet, apiPost, apiDelete } from "@/lib/api";
+import { GraduationCap, Search, Plus, ChevronLeft, ChevronRight, X } from "lucide-react";
 
-const trainingPrograms = [
-  { id: 1, name: "React Advanced Patterns", type: "Technical", instructor: "Sarah Chen", startDate: "Jul 1, 2024", duration: "3 days", enrolled: 12, capacity: 15, status: "Upcoming", statusVariant: "info" as const },
-  { id: 2, name: "Leadership Essentials", type: "Soft Skills", instructor: "External - MBA Corp", startDate: "Jul 8, 2024", duration: "5 days", enrolled: 8, capacity: 10, status: "Upcoming", statusVariant: "info" as const },
-  { id: 3, name: "AWS Certification Prep", type: "Technical", instructor: "Alex Kim", startDate: "Jun 15, 2024", duration: "10 days", enrolled: 15, capacity: 15, status: "In Progress", statusVariant: "success" as const },
-  { id: 4, name: "Effective Communication", type: "Soft Skills", instructor: "Rachel Martinez", startDate: "Jun 1, 2024", duration: "2 days", enrolled: 20, capacity: 25, status: "Completed", statusVariant: "muted" as const },
-  { id: 5, name: "Data Privacy & Security", type: "Compliance", instructor: "External - SecureIT", startDate: "Jun 10, 2024", duration: "1 day", enrolled: 48, capacity: 50, status: "Completed", statusVariant: "muted" as const },
-  { id: 6, name: "Agile Methodologies", type: "Process", instructor: "Mike Johnson", startDate: "Jul 15, 2024", duration: "2 days", enrolled: 6, capacity: 20, status: "Upcoming", statusVariant: "info" as const },
-  { id: 7, name: "Diversity & Inclusion Workshop", type: "Compliance", instructor: "External - IncluOrg", startDate: "May 20, 2024", duration: "1 day", enrolled: 35, capacity: 40, status: "Completed", statusVariant: "muted" as const },
-];
+interface Training {
+  id: number;
+  title: string;
+  description: string | null;
+  trainer: string | null;
+  training_type: string;
+  start_date: string | null;
+  end_date: string | null;
+  duration_hours: number | null;
+  max_participants: number | null;
+  status: string;
+  enrollments: { id: number; employee_id: number }[];
+}
+
+interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pages: number;
+}
+interface Response<T> { data: T }
+
+const PER_PAGE = 15;
+const fmtDate = (v?: string | null) => v ? new Date(v).toLocaleDateString() : "—";
+const variant = (s: string) => s === "completed" ? "muted" : s === "in_progress" ? "success" : "info";
 
 export default function TrainingPage() {
-  const [searchTerm, setSearchTerm] = useState("");
+  const [items, setItems] = useState<Training[]>([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [form, setForm] = useState({ title: "", trainer: "", training_type: "internal", start_date: "" });
+  const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const [detail, setDetail] = useState<Training | null>(null);
 
-  const filtered = trainingPrograms.filter((t) =>
-    t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.type.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const params: Record<string, string> = { page: String(page), per_page: String(PER_PAGE) };
+    if (search) params.search = search;
+    try {
+      const res = await apiGet<Page<Training>>("/hr/trainings", params);
+      setItems(res.items || []);
+      setTotal(res.total || 0);
+      setPages(res.pages || 1);
+    } catch {
+      setItems([]);
+      setError("Could not load training programs.");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, search]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function create() {
+    if (!form.title.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      await apiPost("/hr/trainings", {
+        title: form.title.trim(),
+        trainer: form.trainer.trim() || null,
+        training_type: form.training_type,
+        start_date: form.start_date || null,
+      });
+      setShowCreate(false);
+      setForm({ title: "", trainer: "", training_type: "internal", start_date: "" });
+      await load();
+    } catch {
+      setError("Could not create the training program.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function showDetail(id: number) {
+    if (expanded === id) { setExpanded(null); return; }
+    setExpanded(id); setDetail(null);
+    try { const res = await apiGet<Response<Training>>(`/hr/trainings/${id}`); setDetail(res.data); }
+    catch { setDetail(null); }
+  }
+
+  async function remove(id: number) {
+    if (!window.confirm("Delete this training program?")) return;
+    try { await apiDelete(`/hr/trainings/${id}`); await load(); }
+    catch { setError("Could not delete the training program."); }
+  }
 
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Training Programs"
-        description="Manage employee training and development programs."
-        breadcrumbs={[
-          { label: "HRM", href: "/hr" },
-          { label: "Training" },
-        ]}
+        description="Employee training and development programs recorded in the system."
+        breadcrumbs={[{ label: "HRM", href: "/hr" }, { label: "Training" }]}
         icon={<GraduationCap className="h-6 w-6 text-primary" />}
-        actions={
-          <button className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            New Program
-          </button>
-        }
+        actions={<button type="button" className="btn btn-primary" onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> New Program</button>}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Total Programs</p>
-          <p className="text-2xl font-bold mt-1">{trainingPrograms.length}</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Upcoming</p>
-          <p className="text-2xl font-bold mt-1 text-info">{trainingPrograms.filter((t) => t.status === "Upcoming").length}</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">In Progress</p>
-          <p className="text-2xl font-bold mt-1 text-success">{trainingPrograms.filter((t) => t.status === "In Progress").length}</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Total Enrolled</p>
-          <p className="text-2xl font-bold mt-1">{trainingPrograms.reduce((acc, t) => acc + t.enrolled, 0)}</p>
-        </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="panel p-5"><p className="text-xs text-muted-foreground">Total programs</p><p className="num mt-2 text-2xl font-bold">{loading ? "—" : total}</p></div>
+        <div className="panel p-5"><p className="text-xs text-muted-foreground">Upcoming (this page)</p><p className="num mt-2 text-2xl font-bold">{items.filter((t) => t.status === "upcoming").length}</p></div>
+        <div className="panel p-5"><p className="text-xs text-muted-foreground">In progress (this page)</p><p className="num mt-2 text-2xl font-bold">{items.filter((t) => t.status === "in_progress").length}</p></div>
+        <div className="panel p-5"><p className="text-xs text-muted-foreground">Completed (this page)</p><p className="num mt-2 text-2xl font-bold text-muted-foreground">{items.filter((t) => t.status === "completed").length}</p></div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card shadow-sm">
-        <div className="p-4 border-b border-border">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search programs..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-            />
+      {error && <div className="panel border-danger/30 p-4 text-sm text-danger">{error} <button type="button" className="btn btn-secondary ml-3" onClick={() => void load()}>Retry</button></div>}
+
+      {showCreate && (
+        <div className="panel space-y-4 p-6">
+          <div className="flex items-center justify-between"><h3 className="font-semibold">New training program</h3><button type="button" className="btn btn-ghost h-8 w-8 px-0" onClick={() => setShowCreate(false)} aria-label="Close"><X className="h-4 w-4" /></button></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input className="field" placeholder="Title *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <input className="field" placeholder="Trainer" value={form.trainer} onChange={(e) => setForm({ ...form, trainer: e.target.value })} />
+            <select className="field" value={form.training_type} onChange={(e) => setForm({ ...form, training_type: e.target.value })}><option value="internal">Internal</option><option value="external">External</option><option value="compliance">Compliance</option></select>
+            <input type="date" className="field" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
           </div>
+          <button type="button" className="btn btn-primary" disabled={saving || !form.title.trim()} onClick={() => void create()}>{saving ? "Saving…" : "Create program"}</button>
         </div>
+      )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Program</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden md:table-cell">Type</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">Instructor</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">Start Date</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden xl:table-cell">Duration</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Enrolled</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Status</th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {filtered.map((program) => (
-                <tr key={program.id} className="hover:bg-muted/5 transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-primary/10 rounded-lg"><GraduationCap className="h-4 w-4 text-primary" /></div>
-                      <span className="text-sm font-medium">{program.name}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 hidden md:table-cell"><StatusBadge status={program.type} variant="primary" /></td>
-                  <td className="py-3 px-4 hidden lg:table-cell"><span className="text-sm text-muted-foreground">{program.instructor}</span></td>
-                  <td className="py-3 px-4 hidden lg:table-cell">
-                    <div className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">{program.startDate}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 hidden xl:table-cell">
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">{program.duration}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-1">
-                      <Users className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-sm font-medium">{program.enrolled}/{program.capacity}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4"><StatusBadge status={program.status} variant={program.statusVariant} /></td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><Eye className="h-4 w-4" /></button>
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><Edit className="h-4 w-4" /></button>
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-danger"><Trash2 className="h-4 w-4" /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="panel overflow-hidden">
+        <div className="border-b border-border p-4">
+          <div className="relative max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input className="field pl-10" placeholder="Search programs…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
         </div>
-
-        <div className="p-4 border-t border-border flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">Showing {filtered.length} of {trainingPrograms.length} programs</p>
+        {loading ? <LoadingSkeleton variant="table" rows={6} /> : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead><tr><th>Program</th><th className="hidden md:table-cell">Trainer</th><th className="hidden lg:table-cell">Start</th><th className="hidden xl:table-cell">Duration</th><th>Enrolled</th><th>Status</th></tr></thead>
+              <tbody>
+                {items.map((t) => (
+                  <tr key={t.id} className="cursor-pointer" onClick={() => void showDetail(t.id)}>
+                    <td><span className="font-medium">{t.title}</span><span className="block text-xs text-muted-foreground capitalize">{t.training_type}</span></td>
+                    <td className="hidden md:table-cell text-muted-foreground">{t.trainer || "—"}</td>
+                    <td className="hidden lg:table-cell text-muted-foreground">{fmtDate(t.start_date)}</td>
+                    <td className="hidden xl:table-cell text-muted-foreground">{t.duration_hours ? `${t.duration_hours}h` : "—"}</td>
+                    <td className="num">{detail?.id === t.id ? detail.enrollments?.length || 0 : "—"}{t.max_participants ? ` / ${t.max_participants}` : ""}</td>
+                    <td><StatusBadge status={t.status} variant={variant(t.status)} /></td>
+                  </tr>
+                ))}
+                {expanded !== null && items.find((t) => t.id === expanded) && (
+                  <tr><td colSpan={6} className="bg-muted/40">
+                    <div className="flex items-start justify-between gap-4">
+                      <div><p className="text-sm">{detail?.description || items.find((t) => t.id === expanded)?.description || "No description provided."}</p><p className="mt-1 text-xs text-muted-foreground">{fmtDate(items.find((t) => t.id === expanded)?.start_date)} – {fmtDate(items.find((t) => t.id === expanded)?.end_date)}</p></div>
+                      <button type="button" className="btn btn-danger" onClick={() => void remove(expanded)}>Delete</button>
+                    </div>
+                  </td></tr>
+                )}
+                {items.length === 0 && <tr><td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">No training programs found.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3 border-t border-border p-4">
+          <p className="text-xs text-muted-foreground">Showing {items.length} of {total} programs</p>
           <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><ChevronLeft className="h-4 w-4" /></button>
-            <button className="px-3 py-1 bg-primary text-white rounded-lg text-sm font-medium">1</button>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><ChevronRight className="h-4 w-4" /></button>
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></button>
+            <span className="num text-xs text-muted-foreground">{page} / {pages}</span>
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></button>
           </div>
         </div>
       </div>

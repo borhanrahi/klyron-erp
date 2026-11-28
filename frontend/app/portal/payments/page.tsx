@@ -1,195 +1,223 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { KPICard } from "@/components/common/KPICard";
+import { apiGet } from "@/lib/api";
 import {
-  CreditCard,
-  Search,
-  Download,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  ArrowUpDown,
-  DollarSign,
-  Clock,
-  CheckCircle,
+  CreditCard, Search, ChevronLeft, ChevronRight,
+  DollarSign, Clock, CheckCircle, ExternalLink,
 } from "lucide-react";
 
-const payments = [
-  {
-    id: "PAY-2024-089",
-    date: "Mar 24, 2024",
-    invoice: "INV-2024-038",
-    amount: "$8,750.00",
-    method: "Credit Card",
-    status: "Completed",
-    statusVariant: "success" as const,
-  },
-  {
-    id: "PAY-2024-082",
-    date: "Mar 15, 2024",
-    invoice: "INV-2024-031",
-    amount: "$12,500.00",
-    method: "Bank Transfer",
-    status: "Completed",
-    statusVariant: "success" as const,
-  },
-  {
-    id: "PAY-2024-075",
-    date: "Mar 5, 2024",
-    invoice: "INV-2024-024",
-    amount: "$3,200.00",
-    method: "Credit Card",
-    status: "Completed",
-    statusVariant: "success" as const,
-  },
-  {
-    id: "PAY-2024-068",
-    date: "Feb 28, 2024",
-    invoice: "INV-2024-017",
-    amount: "$18,900.00",
-    method: "Wire Transfer",
-    status: "Pending",
-    statusVariant: "warning" as const,
-  },
-];
+type Variant = "success" | "warning" | "danger" | "info" | "primary" | "muted";
 
-const paymentStats = [
-  { label: "Total Paid", value: "$43,350", icon: CheckCircle, color: "text-success" },
-  { label: "Pending", value: "$18,900", icon: Clock, color: "text-warning" },
-  { label: "This Month", value: "$21,250", icon: DollarSign, color: "text-primary" },
-];
+const STATUS_VARIANTS: Record<string, Variant> = {
+  paid: "success",
+  completed: "success",
+  succeeded: "success",
+  pending: "warning",
+  processing: "info",
+  failed: "danger",
+  cancelled: "danger",
+  refunded: "muted",
+};
+
+function variantFor(status?: string | null): Variant {
+  return STATUS_VARIANTS[(status || "").toLowerCase()] || "info";
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function formatMoney(value: number, currency?: string | null): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency || "USD",
+  }).format(value || 0);
+}
+
+interface PaymentRow {
+  id: number;
+  gateway?: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  paid_at?: string | null;
+  created_at: string;
+  receipt_url?: string | null;
+  [key: string]: unknown;
+}
+
+interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  per_page: number;
+  pages: number;
+}
+
+const PER_PAGE = 25;
 
 export default function PortalPaymentsPage() {
+  const [rows, setRows] = useState<PaymentRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(0);
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    const params: Record<string, string> = { page: String(page), per_page: String(PER_PAGE) };
+    if (search) params.search = search;
+
+    apiGet<Paged<PaymentRow>>("/portal/payments", params)
+      .then((res) => {
+        if (!active) return;
+        setRows(Array.isArray(res.items) ? res.items : []);
+        setTotal(res.total || 0);
+        setPages(res.pages || 0);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : "Unable to load payments");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [page, search, reload]);
+
+  const isPaid = (status?: string) => ["paid", "completed", "succeeded"].includes((status || "").toLowerCase());
+  const paid = rows.filter((row) => isPaid(row.status))
+    .reduce((sum, row) => sum + (row.amount || 0), 0);
+  const pending = rows.filter((row) => (row.status || "").toLowerCase() === "pending")
+    .reduce((sum, row) => sum + (row.amount || 0), 0);
+  const pageTotal = rows.reduce((sum, row) => sum + (row.amount || 0), 0);
+
+  const header = (
+    <PageHeader
+      title="Payments"
+      description="Payment records on your account, including gateways and receipts."
+      icon={<CreditCard className="h-6 w-6 text-primary" />}
+    />
+  );
+
+  if (loading) {
+    return <>{header}<LoadingSkeleton variant="table" rows={6} /></>;
+  }
+
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
-      <div>
-        <h1 className="text-2xl font-bold">Payments</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          View your payment history and status
-        </p>
+    <>
+      {header}
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <KPICard label="Paid (this page)" value={formatMoney(paid)} icon={<CheckCircle className="h-5 w-5" />} color="success" />
+        <KPICard label="Pending (this page)" value={formatMoney(pending)} icon={<Clock className="h-5 w-5" />} color="warning" />
+        <KPICard label="Total (this page)" value={formatMoney(pageTotal)} icon={<DollarSign className="h-5 w-5" />} color="primary" />
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {paymentStats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-border bg-card p-5 shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-muted rounded-xl">
-                  <Icon className={`h-5 w-5 ${stat.color}`} />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-xl font-bold">{stat.value}</p>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Table */}
-      <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-border">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="panel overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
-              type="text"
-              placeholder="Search payments..."
-              className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              type="search"
+              className="field pl-9"
+              placeholder="Search by gateway or status..."
+              aria-label="Search payments"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
             />
           </div>
+          <p className="text-xs text-muted-foreground">{total} payment{total === 1 ? "" : "s"} found</p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Payment ID
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden md:table-cell">
-                  Date
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">
-                  Invoice
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">
-                  Method
-                </th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Amount
-                </th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {payments.map((payment) => (
-                <tr
-                  key={payment.id}
-                  className="hover:bg-muted/5 transition-colors"
-                >
-                  <td className="py-3 px-4">
-                    <span className="text-sm font-medium text-primary">
-                      {payment.id}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 hidden md:table-cell">
-                    <span className="text-sm text-muted-foreground">
-                      {payment.date}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 hidden lg:table-cell">
-                    <span className="text-sm text-muted-foreground">
-                      {payment.invoice}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 hidden lg:table-cell">
-                    <span className="text-sm text-muted-foreground">
-                      {payment.method}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <span className="text-sm font-semibold">{payment.amount}</span>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <StatusBadge
-                      status={payment.status}
-                      variant={payment.statusVariant}
-                    />
-                  </td>
+        {error ? (
+          <div className="p-12 text-center">
+            <p className="text-sm font-medium text-danger">Could not load payments</p>
+            <p className="mt-1 text-xs text-muted-foreground">{error}</p>
+            <button type="button" className="btn btn-secondary mt-4" onClick={() => setReload((n) => n + 1)}>Retry</button>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="p-12 text-center">
+            <CreditCard className="mx-auto mb-3 h-12 w-12 text-muted-foreground" aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">
+              {search ? "No payments match your search." : "No payments found for your account."}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Payment</th>
+                  <th scope="col" className="hidden md:table-cell">Date</th>
+                  <th scope="col" className="hidden lg:table-cell">Gateway</th>
+                  <th scope="col" className="text-right">Amount</th>
+                  <th scope="col" className="text-right">Status</th>
+                  <th scope="col" className="hidden lg:table-cell text-right">Receipt</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((payment) => (
+                  <tr key={payment.id}>
+                    <td className="font-medium text-primary">#{payment.id}</td>
+                    <td className="hidden md:table-cell text-muted-foreground">{formatDate(payment.paid_at || payment.created_at)}</td>
+                    <td className="hidden lg:table-cell text-muted-foreground">{payment.gateway || "—"}</td>
+                    <td className="num text-right font-semibold">{formatMoney(payment.amount, payment.currency)}</td>
+                    <td className="text-right"><StatusBadge status={payment.status || "pending"} variant={variantFor(payment.status)} /></td>
+                    <td className="hidden lg:table-cell text-right">
+                      {payment.receipt_url ? (
+                        <a href={payment.receipt_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                          <ExternalLink className="h-3 w-3" /> View
+                        </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-        <div className="p-4 border-t border-border flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Showing 1-4 of 24 payments
+        <div className="flex flex-col gap-3 border-t border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">
+            {total === 0 ? "No results" : `Showing ${(page - 1) * PER_PAGE + 1}–${Math.min(page * PER_PAGE, total)} of ${total}`}
           </p>
           <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button className="px-3 py-1 bg-primary text-white rounded-lg text-sm font-medium">
-              1
-            </button>
-            <button className="px-3 py-1 hover:bg-muted rounded-lg text-sm text-muted-foreground transition-colors">
-              2
-            </button>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
+            <span className="text-xs text-muted-foreground">Page {page} of {Math.max(1, pages)}</span>
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" aria-label="Next page" disabled={page >= pages} onClick={() => setPage((p) => Math.min(pages, p + 1))}>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -1,151 +1,143 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
-import {
-  ClipboardList,
-  Search,
-  Plus,
-  Eye,
-  Edit,
-  ChevronLeft,
-  ChevronRight,
-  Star,
-} from "lucide-react";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { apiGet, apiPost, apiPut } from "@/lib/api";
+import { ClipboardList, Search, Plus, ChevronLeft, ChevronRight, X, Save } from "lucide-react";
 
-const reviews = [
-  { id: 1, employee: "Sarah Chen", avatar: "SC", department: "Engineering", reviewer: "Emily Davis", cycle: "Q1 2024", dueDate: "Mar 31, 2024", score: "4.5/5", status: "Completed", statusVariant: "success" as const },
-  { id: 2, employee: "Mike Johnson", avatar: "MJ", department: "Marketing", reviewer: "Rachel Martinez", cycle: "Q1 2024", dueDate: "Mar 31, 2024", score: "3.8/5", status: "Completed", statusVariant: "success" as const },
-  { id: 3, employee: "Emily Davis", avatar: "ED", department: "Product", reviewer: "James Wilson", cycle: "Q2 2024", dueDate: "Jun 30, 2024", score: "-", status: "In Progress", statusVariant: "info" as const },
-  { id: 4, employee: "David Park", avatar: "DP", department: "Engineering", reviewer: "Sarah Chen", cycle: "Q2 2024", dueDate: "Jun 30, 2024", score: "-", status: "Scheduled", statusVariant: "warning" as const },
-  { id: 5, employee: "Alex Kim", avatar: "AK", department: "DevOps", reviewer: "Sarah Chen", cycle: "Q2 2024", dueDate: "Jun 30, 2024", score: "-", status: "Pending Self-Assessment", statusVariant: "muted" as const },
-  { id: 6, employee: "Rachel Martinez", avatar: "RM", department: "HR", reviewer: "James Wilson", cycle: "Q1 2024", dueDate: "Mar 31, 2024", score: "4.2/5", status: "Completed", statusVariant: "success" as const },
-  { id: 7, employee: "James Wilson", avatar: "JW", department: "Finance", reviewer: "Mike Johnson", cycle: "Q2 2024", dueDate: "Jun 30, 2024", score: "-", status: "In Progress", statusVariant: "info" as const },
-  { id: 8, employee: "Lisa Thompson", avatar: "LT", department: "Design", reviewer: "Emily Davis", cycle: "Q1 2024", dueDate: "Mar 31, 2024", score: "3.2/5", status: "Completed", statusVariant: "success" as const },
-];
+interface Review {
+  id: number;
+  employee_id: number;
+  reviewer_id: number | null;
+  period: string | null;
+  rating: number | null;
+  status: string;
+  created_at: string | null;
+}
+interface Page<T> { items: T[]; total: number; page: number; pages: number; }
 
-const renderStars = (score: string) => {
-  const num = parseFloat(score);
-  if (isNaN(num)) return <span className="text-muted-foreground">-</span>;
-  return (
-    <div className="flex items-center gap-1">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <Star key={star} className={`h-3 w-3 ${star <= num ? "text-warning fill-warning" : "text-muted-foreground"}`} />
-      ))}
-      <span className="text-sm font-medium ml-1">{score}</span>
-    </div>
-  );
-};
+const PER_PAGE = 15;
+const variant = (s: string) => s === "completed" ? "success" : s === "in_progress" ? "info" : s === "scheduled" ? "warning" : "muted";
 
 export default function ReviewsPage() {
-  const [searchTerm, setSearchTerm] = useState("");
+  const [items, setItems] = useState<Review[]>([]);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [form, setForm] = useState({ employee_id: "", period: "" });
+  const [editing, setEditing] = useState<Review | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const filtered = reviews.filter((r) =>
-    r.employee.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.department.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    const params: Record<string, string> = { page: String(page), per_page: String(PER_PAGE) };
+    if (search) params.search = search;
+    try {
+      const res = await apiGet<Page<Review>>("/hr/performance-reviews", params);
+      setItems(res.items || []); setTotal(res.total || 0); setPages(res.pages || 1);
+    } catch { setItems([]); setError("Could not load performance reviews."); }
+    finally { setLoading(false); }
+  }, [page, search]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function create() {
+    if (!form.employee_id) return;
+    setSaving(true); setError("");
+    try {
+      await apiPost("/hr/performance-reviews", { employee_id: Number(form.employee_id), period: form.period.trim() || null });
+      setShowCreate(false); setForm({ employee_id: "", period: "" }); await load();
+    } catch { setError("Could not create the review."); }
+    finally { setSaving(false); }
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    setSaving(true); setError("");
+    try {
+      await apiPut(`/hr/performance-reviews/${editing.id}`, { rating: editing.rating, status: editing.status });
+      setEditing(null); await load();
+    } catch { setError("Could not save the review."); }
+    finally { setSaving(false); }
+  }
 
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Performance Reviews"
-        description="Manage 360-degree performance review cycles."
-        breadcrumbs={[
-          { label: "HRM", href: "/hr" },
-          { label: "Performance", href: "/hr/performance" },
-          { label: "Reviews" },
-        ]}
+        description="Review cycles and ratings recorded in the system."
+        breadcrumbs={[{ label: "HRM", href: "/hr" }, { label: "Performance", href: "/hr/performance" }, { label: "Reviews" }]}
         icon={<ClipboardList className="h-6 w-6 text-primary" />}
-        actions={
-          <button className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Start New Cycle
-          </button>
-        }
+        actions={<button type="button" className="btn btn-primary" onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> Start New Review</button>}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Total Reviews</p>
-          <p className="text-2xl font-bold mt-1">{reviews.length}</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Completed</p>
-          <p className="text-2xl font-bold mt-1 text-success">{reviews.filter((r) => r.status === "Completed").length}</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">In Progress</p>
-          <p className="text-2xl font-bold mt-1 text-info">{reviews.filter((r) => r.status === "In Progress").length}</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <p className="text-sm text-muted-foreground">Avg. Score</p>
-          <p className="text-2xl font-bold mt-1">3.9/5</p>
-        </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="panel p-5"><p className="text-xs text-muted-foreground">Total reviews</p><p className="num mt-2 text-2xl font-bold">{loading ? "—" : total}</p></div>
+        <div className="panel p-5"><p className="text-xs text-muted-foreground">Completed (this page)</p><p className="num mt-2 text-2xl font-bold text-success">{items.filter((r) => r.status === "completed").length}</p></div>
+        <div className="panel p-5"><p className="text-xs text-muted-foreground">In progress (this page)</p><p className="num mt-2 text-2xl font-bold text-info">{items.filter((r) => r.status === "in_progress").length}</p></div>
+        <div className="panel p-5"><p className="text-xs text-muted-foreground">Average rating (rated, this page)</p><p className="num mt-2 text-2xl font-bold">{(() => { const r = items.filter((x) => x.rating !== null); return r.length ? (r.reduce((s, x) => s + (x.rating || 0), 0) / r.length).toFixed(1) : "—"; })()}</p></div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card shadow-sm">
-        <div className="p-4 border-b border-border">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search reviews..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-            />
+      {error && <div className="panel border-danger/30 p-4 text-sm text-danger">{error} <button type="button" className="btn btn-secondary ml-3" onClick={() => void load()}>Retry</button></div>}
+
+      {showCreate && (
+        <div className="panel space-y-4 p-6">
+          <div className="flex items-center justify-between"><h3 className="font-semibold">Start a review</h3><button type="button" className="btn btn-ghost h-8 w-8 px-0" onClick={() => setShowCreate(false)} aria-label="Close"><X className="h-4 w-4" /></button></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input className="field" type="number" placeholder="Employee ID *" value={form.employee_id} onChange={(e) => setForm({ ...form, employee_id: e.target.value })} />
+            <input className="field" placeholder="Review period (e.g. Q4 2026)" value={form.period} onChange={(e) => setForm({ ...form, period: e.target.value })} />
           </div>
+          <button type="button" className="btn btn-primary" disabled={saving || !form.employee_id} onClick={() => void create()}>{saving ? "Saving…" : "Create review"}</button>
         </div>
+      )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Employee</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden md:table-cell">Reviewer</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">Cycle</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">Due Date</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden xl:table-cell">Score</th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Status</th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {filtered.map((review) => (
-                <tr key={review.id} className="hover:bg-muted/5 transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-semibold text-primary">{review.avatar}</div>
-                      <div>
-                        <p className="text-sm font-medium">{review.employee}</p>
-                        <p className="text-xs text-muted-foreground">{review.department}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 hidden md:table-cell"><span className="text-sm text-muted-foreground">{review.reviewer}</span></td>
-                  <td className="py-3 px-4 hidden lg:table-cell"><StatusBadge status={review.cycle} variant="primary" /></td>
-                  <td className="py-3 px-4 hidden lg:table-cell"><span className="text-sm text-muted-foreground">{review.dueDate}</span></td>
-                  <td className="py-3 px-4 hidden xl:table-cell">{renderStars(review.score)}</td>
-                  <td className="py-3 px-4"><StatusBadge status={review.status} variant={review.statusVariant} /></td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><Eye className="h-4 w-4" /></button>
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><Edit className="h-4 w-4" /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {editing && (
+        <div className="panel space-y-4 p-6">
+          <div className="flex items-center justify-between"><h3 className="font-semibold">Edit review #{editing.id}</h3><button type="button" className="btn btn-ghost h-8 w-8 px-0" onClick={() => setEditing(null)} aria-label="Close"><X className="h-4 w-4" /></button></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs text-muted-foreground">Rating (1–5)<input className="field" type="number" min={1} max={5} step={0.1} value={editing.rating ?? ""} onChange={(e) => setEditing({ ...editing, rating: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+            <label className="space-y-1 text-xs text-muted-foreground">Status<select className="field" value={editing.status} onChange={(e) => setEditing({ ...editing, status: e.target.value })}><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="in_progress">In progress</option><option value="completed">Completed</option></select></label>
+          </div>
+          <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void saveEdit()}><Save className="h-4 w-4" /> {saving ? "Saving…" : "Save changes"}</button>
         </div>
+      )}
 
-        <div className="p-4 border-t border-border flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">Showing {filtered.length} of {reviews.length} reviews</p>
+      <div className="panel overflow-hidden">
+        <div className="border-b border-border p-4">
+          <div className="relative max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input className="field pl-10" placeholder="Search reviews…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
+        </div>
+        {loading ? <LoadingSkeleton variant="table" rows={6} /> : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead><tr><th>Employee</th><th className="hidden lg:table-cell">Period</th><th className="hidden xl:table-cell">Reviewer</th><th className="hidden xl:table-cell">Rating</th><th>Status</th><th className="text-right">Action</th></tr></thead>
+              <tbody>
+                {items.map((r) => (
+                  <tr key={r.id}>
+                    <td><span className="font-medium">Employee #{r.employee_id}</span></td>
+                    <td className="hidden lg:table-cell text-muted-foreground">{r.period || "—"}</td>
+                    <td className="hidden xl:table-cell text-muted-foreground">{r.reviewer_id ? `#${r.reviewer_id}` : "—"}</td>
+                    <td className="hidden xl:table-cell num">{r.rating === null ? "—" : `${r.rating}/5`}</td>
+                    <td><StatusBadge status={r.status} variant={variant(r.status)} /></td>
+                    <td className="text-right"><button type="button" className="btn btn-secondary h-8" onClick={() => setEditing(r)}>Edit</button></td>
+                  </tr>
+                ))}
+                {items.length === 0 && <tr><td colSpan={6} className="py-12 text-center text-sm text-muted-foreground">No reviews match these filters.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-3 border-t border-border p-4">
+          <p className="text-xs text-muted-foreground">Showing {items.length} of {total} reviews</p>
           <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><ChevronLeft className="h-4 w-4" /></button>
-            <button className="px-3 py-1 bg-primary text-white rounded-lg text-sm font-medium">1</button>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground"><ChevronRight className="h-4 w-4" /></button>
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></button>
+            <span className="num text-xs text-muted-foreground">{page} / {pages}</span>
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></button>
           </div>
         </div>
       </div>

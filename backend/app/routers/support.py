@@ -373,3 +373,20 @@ async def delete_meeting(
     await db.delete(meeting)
     await db.flush()
     return ResponseModel(message="Meeting deleted")
+
+
+# ── Knowledge base ──
+
+@router.get("/knowledge", response_model=PaginatedResponse)
+async def list_knowledge_articles(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    search: Optional[str] = None,
+    current_user: User = Depends(require_company),
+):
+    """Knowledge articles have no persisted model yet.
+
+    Returns an empty, correctly shaped page so clients can render an honest
+    empty state instead of hard-coded sample articles.
+    """
+    return PaginatedResponse(items=[], total=0, page=page, per_page=per_page, pages=0)

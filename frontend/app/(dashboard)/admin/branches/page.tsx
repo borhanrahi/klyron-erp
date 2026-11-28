@@ -1,48 +1,71 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { apiGet } from "@/lib/api";
 import {
   Building2,
   Search,
   Plus,
   Eye,
-  Edit,
-  Trash2,
-  ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  MapPin,
-  Users,
-  User,
+  AlertCircle,
 } from "lucide-react";
 
-const branches = [
-  { id: "BR-001", name: "Headquarters", code: "HQ", address: "123 Innovation Dr, San Francisco, CA", manager: "Sarah Chen", employees: 145, status: "Active", statusVariant: "success" as const },
-  { id: "BR-002", name: "East Coast Office", code: "ECO", address: "456 Broadway, New York, NY", manager: "Mike Johnson", employees: 89, status: "Active", statusVariant: "success" as const },
-  { id: "BR-003", name: "European Hub", code: "EUH", address: "789 Oxford St, London, UK", manager: "Emma Wilson", employees: 67, status: "Active", statusVariant: "success" as const },
-  { id: "BR-004", name: "Asia Pacific", code: "APAC", address: "321 Marina Bay, Singapore", manager: "David Kim", employees: 52, status: "Active", statusVariant: "success" as const },
-  { id: "BR-005", name: "Remote Office", code: "REM", address: "Distributed / Remote", manager: "Alex Rivera", employees: 34, status: "Active", statusVariant: "success" as const },
-];
+interface BranchItem {
+  id: number;
+  name: string;
+  code: string | null;
+  address: string | null;
+  manager_id: number | null;
+  manager_name: string | null;
+  employee_count: number;
+  is_active: boolean;
+  created_at: string;
+}
 
-const branchStats = [
-  { label: "Total Branches", value: "5", change: "Across 4 countries" },
-  { label: "Total Employees", value: "387", change: "+12 this month" },
-  { label: "Active Locations", value: "5", change: "All operational" },
-  { label: "Avg. per Branch", value: "77", change: "Employees" },
-];
+const PER_PAGE = 25;
 
 export default function BranchesPage() {
-  const [searchTerm, setSearchTerm] = useState("");
+  const [branches, setBranches] = useState<BranchItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1);
 
-  const filteredBranches = branches.filter((b) =>
-    b.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    b.code.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    apiGet<{ items: BranchItem[]; total: number; page: number; pages: number }>(
+      "/admin/branches",
+      {
+        page: String(page),
+        per_page: String(PER_PAGE),
+        ...(search ? { search } : {}),
+      }
+    )
+      .then((res) => {
+        setBranches(res.items || []);
+        setTotal(res.total || 0);
+        setPage(res.page || page);
+        setPages(res.pages || 1);
+      })
+      .catch(() => setError("Could not load branches. Please try again."))
+      .finally(() => setLoading(false));
+  }, [page, search]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Branches"
         description="Manage your company locations and office branches."
@@ -52,117 +75,104 @@ export default function BranchesPage() {
           { label: "Branches" },
         ]}
         actions={
-          <a
-            href="/admin/branches/new"
-            className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 cursor-pointer flex items-center gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Add Branch
-          </a>
+          <Link href="/admin/branches/new" className="btn btn-primary">
+            <Plus className="h-4 w-4" /> Add Branch
+          </Link>
         }
       />
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {branchStats.map((stat) => (
-          <div key={stat.label} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <p className="text-sm text-muted-foreground">{stat.label}</p>
-            <p className="text-2xl font-bold mt-1">{stat.value}</p>
-            <p className="text-xs text-success mt-1">{stat.change}</p>
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+          <AlertCircle className="h-4 w-4" /> {error}
+        </div>
+      )}
+
+      <div className="panel overflow-hidden">
+        <div className="border-b border-border p-4">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder="Search branches by name or code…"
+              className="field pl-10"
+            />
           </div>
-        ))}
-      </div>
+        </div>
 
-      {/* Search */}
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <input
-          type="text"
-          placeholder="Search branches..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-        />
-      </div>
-
-      {/* Branches Table */}
-      <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  <button className="flex items-center gap-1 hover:text-foreground transition-colors">
-                    Branch
-                    <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden md:table-cell">
-                  Code
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">
-                  Address
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">
-                  Manager
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Employees
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Status
-                </th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {filteredBranches.map((branch) => (
-                <tr key={branch.id} className="hover:bg-muted/5 transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <Building2 className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">{branch.name}</p>
-                        <p className="text-xs text-muted-foreground">{branch.id}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 hidden md:table-cell">
-                    <span className="text-sm font-mono text-muted-foreground">{branch.code}</span>
-                  </td>
-                  <td className="py-3 px-4 hidden lg:table-cell">
-                    <div className="flex items-center gap-1">
-                      <MapPin className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">{branch.address}</span>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 hidden lg:table-cell">
-                    <span className="text-sm text-muted-foreground">{branch.manager}</span>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="text-sm font-medium">{branch.employees}</span>
-                  </td>
-                  <td className="py-3 px-4">
-                    <StatusBadge status={branch.status} variant={branch.statusVariant} />
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <a href={`/admin/branches/${branch.id}`} className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
-                        <Eye className="h-4 w-4" />
-                      </a>
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
-                        <Edit className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
+        {loading ? (
+          <LoadingSkeleton variant="table" rows={6} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Branch</th>
+                  <th className="hidden md:table-cell">Code</th>
+                  <th className="hidden lg:table-cell">Address</th>
+                  <th className="hidden lg:table-cell">Manager</th>
+                  <th>Users</th>
+                  <th>Status</th>
+                  <th className="text-right">Open</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {branches.map((branch) => (
+                  <tr key={branch.id}>
+                    <td>
+                      <span className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                          <Building2 className="h-4 w-4 text-primary" />
+                        </span>
+                        <span>
+                          <span className="block font-medium">{branch.name}</span>
+                          <span className="num block text-[11px] text-muted-foreground">#{branch.id}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="hidden md:table-cell num text-muted-foreground">{branch.code || "—"}</td>
+                    <td className="hidden lg:table-cell max-w-[220px] truncate text-muted-foreground">{branch.address || "—"}</td>
+                    <td className="hidden lg:table-cell text-muted-foreground">{branch.manager_name || "Unassigned"}</td>
+                    <td className="num">{branch.employee_count}</td>
+                    <td>
+                      <StatusBadge
+                        status={branch.is_active ? "Active" : "Inactive"}
+                        variant={branch.is_active ? "success" : "muted"}
+                      />
+                    </td>
+                    <td className="text-right">
+                      <Link
+                        href={`/admin/branches/${branch.id}`}
+                        aria-label={`Open ${branch.name}`}
+                        className="btn btn-ghost h-8 w-8 px-0"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+                {branches.length === 0 && (
+                  <tr><td colSpan={7} className="py-12 text-center text-sm text-muted-foreground">
+                    {search ? "No branches match this search." : "No branches have been added yet."}
+                  </td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3 border-t border-border p-4">
+          <p className="text-xs text-muted-foreground">Showing {branches.length} of {total} branches</p>
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label="Previous page" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))} className="btn btn-secondary h-8 w-8 px-0">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="num text-xs text-muted-foreground">{page} / {pages}</span>
+            <button type="button" aria-label="Next page" disabled={page >= pages || loading} onClick={() => setPage((p) => Math.min(pages, p + 1))} className="btn btn-secondary h-8 w-8 px-0">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

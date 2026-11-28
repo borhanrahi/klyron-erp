@@ -1,218 +1,211 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { KPICard } from "@/components/common/KPICard";
+import { apiGet } from "@/lib/api";
 import {
-  FileText,
-  Search,
-  Download,
-  Plus,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  ArrowUpDown,
-  DollarSign,
-  Clock,
-  CheckCircle,
+  FileText, Search, ChevronLeft, ChevronRight,
+  DollarSign, Clock, CheckCircle,
 } from "lucide-react";
 
-const invoices = [
-  {
-    id: "INV-2024-045",
-    date: "Mar 24, 2024",
-    dueDate: "Apr 23, 2024",
-    amount: "$12,500.00",
-    status: "Pending",
-    statusVariant: "warning" as const,
-  },
-  {
-    id: "INV-2024-038",
-    date: "Mar 15, 2024",
-    dueDate: "Apr 14, 2024",
-    amount: "$8,750.00",
-    status: "Paid",
-    statusVariant: "success" as const,
-  },
-  {
-    id: "INV-2024-031",
-    date: "Mar 5, 2024",
-    dueDate: "Apr 4, 2024",
-    amount: "$24,300.00",
-    status: "Overdue",
-    statusVariant: "danger" as const,
-  },
-  {
-    id: "INV-2024-024",
-    date: "Feb 28, 2024",
-    dueDate: "Mar 29, 2024",
-    amount: "$3,200.00",
-    status: "Paid",
-    statusVariant: "success" as const,
-  },
-  {
-    id: "INV-2024-017",
-    date: "Feb 15, 2024",
-    dueDate: "Mar 16, 2024",
-    amount: "$18,900.00",
-    status: "Paid",
-    statusVariant: "success" as const,
-  },
-];
+type Variant = "success" | "warning" | "danger" | "info" | "primary" | "muted";
 
-const invoiceStats = [
-  { label: "Total Outstanding", value: "$12,500", icon: DollarSign, color: "text-warning" },
-  { label: "Overdue", value: "$24,300", icon: Clock, color: "text-danger" },
-  { label: "Paid This Month", value: "$27,650", icon: CheckCircle, color: "text-success" },
-];
+const STATUS_VARIANTS: Record<string, Variant> = {
+  paid: "success",
+  pending: "warning",
+  partial: "info",
+  overdue: "danger",
+  draft: "muted",
+  sent: "info",
+  cancelled: "danger",
+  void: "muted",
+};
+
+function variantFor(status?: string | null): Variant {
+  return STATUS_VARIANTS[(status || "").toLowerCase()] || "info";
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function formatMoney(value?: number | null): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value || 0);
+}
+
+interface InvoiceRow {
+  id: number;
+  invoice_number: string;
+  date: string;
+  due_date?: string | null;
+  total: number;
+  paid_amount: number;
+  balance_due: number;
+  status: string;
+  [key: string]: unknown;
+}
+
+interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  per_page: number;
+  pages: number;
+}
+
+const PER_PAGE = 25;
 
 export default function PortalInvoicesPage() {
+  const [rows, setRows] = useState<InvoiceRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(0);
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    const params: Record<string, string> = { page: String(page), per_page: String(PER_PAGE) };
+    if (search) params.search = search;
+
+    apiGet<Paged<InvoiceRow>>("/portal/invoices", params)
+      .then((res) => {
+        if (!active) return;
+        setRows(Array.isArray(res.items) ? res.items : []);
+        setTotal(res.total || 0);
+        setPages(res.pages || 0);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : "Unable to load invoices");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [page, search, reload]);
+
+  const outstanding = rows.reduce((sum, row) => sum + (row.balance_due || 0), 0);
+  const overdue = rows.filter((row) => (row.status || "").toLowerCase() === "overdue")
+    .reduce((sum, row) => sum + (row.balance_due || row.total || 0), 0);
+  const paid = rows.filter((row) => (row.status || "").toLowerCase() === "paid")
+    .reduce((sum, row) => sum + (row.paid_amount || row.total || 0), 0);
+
+  const header = (
+    <PageHeader
+      title="Invoices"
+      description="Invoices issued on your account, with real balances and due dates."
+      icon={<FileText className="h-6 w-6 text-primary" />}
+    />
+  );
+
+  if (loading) {
+    return <>{header}<LoadingSkeleton variant="table" rows={6} /></>;
+  }
+
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Invoices</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            View and manage your invoices
-          </p>
-        </div>
-        <button className="bg-primary text-white px-4 py-2 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 cursor-pointer flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          New Invoice
-        </button>
+    <>
+      {header}
+
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <KPICard label="Outstanding (this page)" value={formatMoney(outstanding)} icon={<DollarSign className="h-5 w-5" />} color="warning" />
+        <KPICard label="Overdue (this page)" value={formatMoney(overdue)} icon={<Clock className="h-5 w-5" />} color="danger" />
+        <KPICard label="Paid (this page)" value={formatMoney(paid)} icon={<CheckCircle className="h-5 w-5" />} color="success" />
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {invoiceStats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-border bg-card p-5 shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <div className={`p-2 bg-muted rounded-xl`}>
-                  <Icon className={`h-5 w-5 ${stat.color}`} />
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-xl font-bold">{stat.value}</p>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Table */}
-      <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-border">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="panel overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
-              type="text"
-              placeholder="Search invoices..."
-              className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+              type="search"
+              className="field pl-9"
+              placeholder="Search by invoice number..."
+              aria-label="Search invoices"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
             />
           </div>
+          <p className="text-xs text-muted-foreground">{total} invoice{total === 1 ? "" : "s"} found</p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  <button className="flex items-center gap-1 hover:text-foreground transition-colors">
-                    Invoice ID
-                    <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden md:table-cell">
-                  Date
-                </th>
-                <th className="text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4 hidden lg:table-cell">
-                  Due Date
-                </th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Amount
-                </th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Status
-                </th>
-                <th className="text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider py-3 px-4">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {invoices.map((invoice) => (
-                <tr
-                  key={invoice.id}
-                  className="hover:bg-muted/5 transition-colors"
-                >
-                  <td className="py-3 px-4">
-                    <span className="text-sm font-medium text-primary">
-                      {invoice.id}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 hidden md:table-cell">
-                    <span className="text-sm text-muted-foreground">
-                      {invoice.date}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 hidden lg:table-cell">
-                    <span className="text-sm text-muted-foreground">
-                      {invoice.dueDate}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <span className="text-sm font-semibold">{invoice.amount}</span>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <StatusBadge
-                      status={invoice.status}
-                      variant={invoice.statusVariant}
-                    />
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
-                        <Eye className="h-4 w-4" />
-                      </button>
-                      <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
-                        <Download className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
+        {error ? (
+          <div className="p-12 text-center">
+            <p className="text-sm font-medium text-danger">Could not load invoices</p>
+            <p className="mt-1 text-xs text-muted-foreground">{error}</p>
+            <button type="button" className="btn btn-secondary mt-4" onClick={() => setReload((n) => n + 1)}>Retry</button>
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="p-12 text-center">
+            <FileText className="mx-auto mb-3 h-12 w-12 text-muted-foreground" aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">
+              {search ? "No invoices match your search." : "No invoices found for your account."}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Invoice</th>
+                  <th scope="col" className="hidden md:table-cell">Date</th>
+                  <th scope="col" className="hidden lg:table-cell">Due date</th>
+                  <th scope="col" className="text-right">Amount</th>
+                  <th scope="col" className="hidden lg:table-cell text-right">Balance due</th>
+                  <th scope="col" className="text-right">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((invoice) => (
+                  <tr key={invoice.id}>
+                    <td className="font-medium text-primary">{invoice.invoice_number || `#${invoice.id}`}</td>
+                    <td className="hidden md:table-cell text-muted-foreground">{formatDate(invoice.date)}</td>
+                    <td className="hidden lg:table-cell text-muted-foreground">{formatDate(invoice.due_date)}</td>
+                    <td className="num text-right font-semibold">{formatMoney(invoice.total)}</td>
+                    <td className="num hidden lg:table-cell text-right text-muted-foreground">{formatMoney(invoice.balance_due)}</td>
+                    <td className="text-right"><StatusBadge status={invoice.status || "draft"} variant={variantFor(invoice.status)} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-        {/* Pagination */}
-        <div className="p-4 border-t border-border flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Showing 1-5 of 42 invoices
+        <div className="flex flex-col gap-3 border-t border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">
+            {total === 0 ? "No results" : `Showing ${(page - 1) * PER_PAGE + 1}–${Math.min(page * PER_PAGE, total)} of ${total}`}
           </p>
           <div className="flex items-center gap-2">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button className="px-3 py-1 bg-primary text-white rounded-lg text-sm font-medium">
-              1
-            </button>
-            <button className="px-3 py-1 hover:bg-muted rounded-lg text-sm text-muted-foreground transition-colors">
-              2
-            </button>
-            <button className="px-3 py-1 hover:bg-muted rounded-lg text-sm text-muted-foreground transition-colors">
-              3
-            </button>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors text-muted-foreground hover:text-foreground">
+            <span className="text-xs text-muted-foreground">Page {page} of {Math.max(1, pages)}</span>
+            <button type="button" className="btn btn-secondary h-8 w-8 px-0" aria-label="Next page" disabled={page >= pages} onClick={() => setPage((p) => Math.min(pages, p + 1))}>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -100,8 +100,8 @@ python3 -m venv .venv
 Create `/var/www/api-klyron/.env`. Generate a secret with `openssl rand -hex 32`.
 
 ```env
-DATABASE_URL=postgresql+asyncpg://neondb_owner:npg_5Db4LdWnECoS@ep-winter-darkness-b4g7uw08.c-6.us-east-2.aws.neon.tech/neondb?ssl=require
-JWT_SECRET_KEY=83ca018cba24489d9b56d6b766743373f62cdf0ea494e9347862cc6c81272742
+DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@<neon-host>/neondb?ssl=require
+JWT_SECRET_KEY=<generate-with-openssl-rand-hex-32>
 JWT_ALGORITHM=HS256
 DEBUG=false
 APP_DEBUG=false
@@ -115,6 +115,7 @@ Notes:
 - `pydantic-settings` reads `.env` from the working directory, so the systemd `WorkingDirectory`
   below matters.
 - Lock it down: `chmod 600 /var/www/api-klyron/.env`. Never commit it.
+- If a real key or password was ever pasted into a tracked file, generate a new one — git history keeps the old value.
 
 Run migrations once:
 
@@ -251,7 +252,7 @@ git reset --hard origin/api
 | Frontend loads but API calls fail | `NEXT_PUBLIC_API_URL` on Netlify still points to Render. Set it to the VPS URL and rebuild. |
 | `CORS blocked` in browser console | Add the Netlify origin to `CORS_ORIGINS` in `/var/www/api-klyron/.env`, then restart `klyron-api`. |
 | `401` on every request | JWT secret changed; users must sign in again. |
-| First request takes seconds | Neon cold start; the API pings the DB every 4 minutes while running. Keep the database in a region close to the VPS. |
+| First request takes seconds | Neon cold start; the API pings the DB at startup and every 2 minutes while running. Keep the database in a region close to the VPS. |
 | `502 Bad Gateway` | `sudo systemctl status klyron-api` and `journalctl -u klyron-api -n 50`. Usually a bad `.env` or failed import. |
 | `permission denied` on `.env` | `sudo chown deploy:deploy /var/www/api-klyron/.env && chmod 600 ...` |
 | Alembic fails with auth error | `DATABASE_URL` must be the asyncpg form ending in `?ssl=require`. |

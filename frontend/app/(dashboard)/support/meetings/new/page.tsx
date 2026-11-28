@@ -1,228 +1,101 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/common/PageHeader";
-import {
-  Calendar,
-  Save,
-  ArrowLeft,
-  Clock,
-  Users,
-  Video,
-  MapPin,
-  FolderKanban,
-  FileText,
-  Repeat,
-} from "lucide-react";
-import { DatePicker } from "@/components/ui/date-picker";
+import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
+import { apiGet, apiPost } from "@/lib/api";
+import { Calendar, Save, ArrowLeft, Clock, Users, Video } from "lucide-react";
 
-const teamMembers = [
-  "Sarah Chen",
-  "Mike Johnson",
-  "Emily Davis",
-  "David Park",
-  "Alex Kim",
-  "Omar Hassan",
-  "Priya Patel",
-  "Rachel Martinez",
-  "James Wilson",
-];
-
-const projects = [
-  "E-Commerce Platform Redesign",
-  "Mobile App v2.0",
-  "Data Analytics Dashboard",
-  "Customer Portal Upgrade",
-];
-
-const meetingTypes = [
-  "Zoom",
-  "Google Meet",
-  "Microsoft Teams",
-  "In-Person",
-  "Phone Call",
-];
+interface Employee { id: number; full_name: string | null; email: string | null; }
+interface Page<T> { items: T[]; }
+interface Created { data: { id: number } }
 
 export default function NewMeetingPage() {
+  const router = useRouter();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(true);
+  const [form, setForm] = useState({ title: "", description: "", zoom_link: "", start_time: "", end_time: "", attendees: [] as number[] });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    apiGet<Page<Employee>>("/hr/employees?per_page=100")
+      .then((res) => { if (active) setEmployees(res.items || []); })
+      .catch(() => { if (active) setError("Could not load the employee list."); })
+      .finally(() => { if (active) setLoadingEmployees(false); });
+    return () => { active = false; };
+  }, []);
+
+  function toggleAttendee(id: number) {
+    setForm((f) => ({ ...f, attendees: f.attendees.includes(id) ? f.attendees.filter((a) => a !== id) : [...f.attendees, id] }));
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.title.trim()) { setError("A meeting title is required."); return; }
+    setSaving(true); setError("");
+    try {
+      const res = await apiPost<Created>("/support/meetings", {
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        zoom_link: form.zoom_link.trim() || null,
+        start_time: form.start_time ? new Date(form.start_time).toISOString() : null,
+        end_time: form.end_time ? new Date(form.end_time).toISOString() : null,
+        attendees_json: form.attendees,
+      });
+      router.push(`/support/meetings/${res.data.id}`);
+    } catch {
+      setError("Could not schedule the meeting. Check the entered details and try again.");
+      setSaving(false);
+    }
+  }
+
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-200">
+    <div className="space-y-6">
       <PageHeader
         title="Schedule Meeting"
-        description="Create a new meeting or scheduled call."
-        breadcrumbs={[
-          { label: "Support", href: "/support" },
-          { label: "Meetings", href: "/support/meetings" },
-          { label: "New Meeting" },
-        ]}
+        description="Create a meeting record in the system."
+        breadcrumbs={[{ label: "Support", href: "/support" }, { label: "Meetings", href: "/support/meetings" }, { label: "New Meeting" }]}
         icon={<Calendar className="h-6 w-6 text-primary" />}
-        actions={
-          <a
-            href="/support/meetings"
-            className="border border-border bg-muted text-foreground px-4 py-2 rounded-lg font-medium transition-all hover:bg-muted/80 flex items-center gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Meetings
-          </a>
-        }
+        actions={<Link href="/support/meetings" className="btn btn-secondary"><ArrowLeft className="h-4 w-4" /> Back to Meetings</Link>}
       />
 
-      {/* Meeting Information */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="text-lg font-semibold mb-6">Meeting Details</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Meeting Title *
-            </label>
-            <input
-              type="text"
-              placeholder="Enter meeting title"
-              className="w-full px-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Description / Agenda
-            </label>
-            <textarea
-              rows={3}
-              placeholder="Meeting agenda and talking points..."
-              className="w-full px-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none resize-none"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Meeting Type *
-            </label>
-            <div className="relative">
-              <Video className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <select className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-                {meetingTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Project
-            </label>
-            <div className="relative">
-              <FolderKanban className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <select className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-                <option value="">Select project (optional)</option>
-                {projects.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Date *
-            </label>
-            <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <DatePicker
-                className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Time *
-            </label>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <input
-                  type="time"
-                  className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-                />
-              </div>
-              <span className="text-muted-foreground">to</span>
-              <div className="relative flex-1">
-                <input
-                  type="time"
-                  className="w-full px-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-                />
-              </div>
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Recurring
-            </label>
-            <div className="relative">
-              <Repeat className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <select className="w-full pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-                <option value="none">No repeat</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="biweekly">Bi-weekly</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Meeting Link
-            </label>
-            <input
-              type="url"
-              placeholder="https://zoom.us/j/..."
-              className="w-full px-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-            />
-          </div>
-        </div>
-      </div>
+      {error && <div className="panel border-danger/30 p-4 text-sm text-danger">{error}</div>}
 
-      {/* Attendees */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="text-lg font-semibold mb-6">Attendees</h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {teamMembers.map((member) => (
-            <label
-              key={member}
-              className="flex items-center gap-2 p-3 bg-muted rounded-lg cursor-pointer hover:bg-muted/80 transition-colors"
-            >
-              <input
-                type="checkbox"
-                className="rounded border-border text-primary focus:ring-primary"
-              />
-              <span className="text-sm">{member}</span>
-            </label>
-          ))}
+      <form onSubmit={(e) => void submit(e)} className="space-y-6">
+        <div className="panel space-y-5 p-6">
+          <h3 className="text-lg font-semibold">Meeting details</h3>
+          <div className="grid gap-5 md:grid-cols-2">
+            <label className="space-y-2 md:col-span-2"><span className="text-sm font-medium text-muted-foreground">Meeting title *</span><input className="field" placeholder="Enter meeting title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
+            <label className="space-y-2 md:col-span-2"><span className="text-sm font-medium text-muted-foreground">Description / agenda</span><textarea rows={3} className="field resize-none" placeholder="Meeting agenda and talking points…" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+            <label className="space-y-2"><span className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Video className="h-4 w-4" /> Meeting link</span><input type="url" className="field" placeholder="https://…" value={form.zoom_link} onChange={(e) => setForm({ ...form, zoom_link: e.target.value })} /></label>
+            <label className="space-y-2"><span className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Clock className="h-4 w-4" /> Starts at *</span><input type="datetime-local" className="field" value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} required /></label>
+            <label className="space-y-2"><span className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Clock className="h-4 w-4" /> Ends at</span><input type="datetime-local" className="field" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} /></label>
+          </div>
         </div>
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-muted-foreground mb-2">
-            External Attendees (email)
-          </label>
-          <input
-            type="text"
-            placeholder="Enter email addresses, separated by commas"
-            className="w-full px-4 py-2 bg-muted border border-border rounded-lg text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
-          />
-        </div>
-      </div>
 
-      {/* Submit */}
-      <div className="flex items-center justify-end gap-3">
-        <a
-          href="/support/meetings"
-          className="border border-border bg-muted text-foreground px-6 py-2.5 rounded-lg font-medium transition-all hover:bg-muted/80"
-        >
-          Cancel
-        </a>
-        <button className="bg-primary text-white px-6 py-2.5 rounded-lg font-medium transition-all hover:bg-primary-hover active:scale-95 flex items-center gap-2">
-          <Save className="h-4 w-4" />
-          Schedule Meeting
-        </button>
-      </div>
+        <div className="panel p-6">
+          <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold"><Users className="h-5 w-5 text-primary" /> Attendees</h3>
+          {loadingEmployees ? <LoadingSkeleton variant="inline" /> : employees.length === 0 ? <p className="text-sm text-muted-foreground">No employees available to select.</p> : (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              {employees.map((e) => (
+                <label key={e.id} className="flex cursor-pointer items-center gap-2 rounded-lg bg-muted p-3 transition-colors hover:bg-muted/80">
+                  <input type="checkbox" className="h-4 w-4" checked={form.attendees.includes(e.id)} onChange={() => toggleAttendee(e.id)} />
+                  <span className="truncate text-sm">{e.full_name || `Employee #${e.id}`}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-3">
+          <Link href="/support/meetings" className="btn btn-secondary">Cancel</Link>
+          <button type="submit" className="btn btn-primary" disabled={saving || !form.title.trim()}><Save className="h-4 w-4" /> {saving ? "Scheduling…" : "Schedule Meeting"}</button>
+        </div>
+      </form>
     </div>
   );
 }
