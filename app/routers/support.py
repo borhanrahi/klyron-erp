@@ -208,7 +208,11 @@ async def create_ticket_comment(
     if not ticket_check.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Ticket not found")
 
-    comment = TicketComment(**data.model_dump(), ticket_id=ticket_id, user_id=current_user.id)
+    comment = TicketComment(
+        **data.model_dump(exclude={"ticket_id", "user_id"}),
+        ticket_id=ticket_id,
+        user_id=current_user.id,
+    )
     db.add(comment)
     await db.flush()
     await db.refresh(comment)
