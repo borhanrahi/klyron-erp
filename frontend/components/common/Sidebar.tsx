@@ -291,7 +291,8 @@ export function Sidebar() {
     <aside className="flex h-full w-[264px] shrink-0 flex-col border-r border-border bg-card md:sticky md:top-0 md:h-screen">
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-4">
         <Link href="/dashboard" className="block" aria-label="Klyron ERP home">
-          <img src="/klyron-logo-header.svg" alt="Klyron ERP" className="h-auto w-[188px]" />
+          <img src="/klyron-logo-header.svg" alt="" className="h-auto w-[188px] dark:hidden" />
+          <img src="/klyron-logo-header-dark.svg" alt="Klyron ERP" className="hidden h-auto w-[188px] dark:block" />
         </Link>
       </div>
 

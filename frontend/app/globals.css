@@ -31,6 +31,8 @@
   /* Signal: copper, not the default SaaS blue */
   --color-primary: #b8532a;
   --color-primary-hover: #9c4321;
+  --color-primary-deep: #b8532a;
+  --color-primary-deep-hover: #9c4321;
   --color-primary-foreground: #ffffff;
   --color-accent: #a67c2e;
   --color-accent-hover: #8a6624;
@@ -95,7 +97,9 @@
 
   --color-primary: #e39a70;
   --color-primary-hover: #f0b38e;
-  --color-primary-foreground: #141312;
+  --color-primary-deep: #b8532a;
+  --color-primary-deep-hover: #9c4321;
+  --color-primary-foreground: #ffffff;
   --color-accent: #e3b862;
   --color-accent-hover: #efc87d;
   --color-accent-foreground: #141312;
@@ -261,6 +265,17 @@ input[inputmode="numeric"] {
 
 .btn-primary:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
+}
+
+/* Dark mode: keep the button fill deep enough for white text to read. */
+.dark .btn-primary,
+.dark button.bg-primary {
+  background-color: var(--color-primary-deep);
+  color: var(--color-primary-foreground);
+}
+
+.dark .btn-primary:hover:not(:disabled) {
+  background-color: var(--color-primary-deep-hover);
 }
 
 .btn-secondary {

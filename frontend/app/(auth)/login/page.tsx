@@ -81,7 +81,7 @@ export default function LoginPage() {
       {/* Product panel */}
       <section className="relative hidden flex-col justify-between overflow-hidden bg-ink-canvas p-10 text-on-ink lg:flex xl:p-14">
         <Link href="/login" className="relative block" aria-label="Klyron ERP home">
-          <img src="/klyron-logo-white.svg" alt="Klyron ERP" className="h-auto w-[196px]" />
+          <img src="/klyron-logo-dark.svg" alt="Klyron ERP" className="h-auto w-[196px]" />
         </Link>
 
         <div className="relative max-w-2xl py-12">
@@ -111,7 +111,8 @@ export default function LoginPage() {
         <div className="w-full max-w-[400px]">
           <div className="mb-9 lg:hidden">
             <Link href="/login" className="block" aria-label="Klyron ERP home">
-              <img src="/klyron-logo-color.svg" alt="Klyron ERP" className="h-auto w-[180px]" />
+              <img src="/klyron-logo-color.svg" alt="" className="h-auto w-[180px] dark:hidden" />
+              <img src="/klyron-logo-dark.svg" alt="Klyron ERP" className="hidden h-auto w-[180px] dark:block" />
             </Link>
           </div>
 

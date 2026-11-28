@@ -8,7 +8,7 @@ export default function ForgotPasswordPage() {
     <main id="main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center px-5 py-12 sm:px-10">
       <div className="w-full max-w-[440px]">
         <Link href="/login" className="mb-10 inline-flex items-center gap-2.5" aria-label="Klyron ERP">
-          <img src="/klyron-logo-color.svg" alt="Klyron ERP" className="h-auto w-[180px]" />
+          <img src="/klyron-logo-color.svg" alt="" className="h-auto w-[180px] dark:hidden" /><img src="/klyron-logo-dark.svg" alt="Klyron ERP" className="hidden h-auto w-[180px] dark:block" />
           
         </Link>
 
